@@ -81,4 +81,39 @@ class MessDashboardTest extends TestCase
         $response->assertSee('Inactive Member');
         $this->assertSame(1, Setting::where('mess_id', $mess->id)->where('month', '2026-07')->count());
     }
+
+    public function test_super_admin_and_multiple_visits_do_not_cause_duplicate_setting_error(): void
+    {
+        $mess = Mess::create([
+            'name' => 'Demo Mess',
+            'address' => 'Dhaka',
+        ]);
+
+        $superAdmin = User::create([
+            'name' => 'Super Admin',
+            'email' => 'super@admin.com',
+            'password' => bcrypt('password'),
+            'role' => User::ROLE_SUPER_ADMIN,
+            'mess_id' => null,
+        ]);
+
+        Setting::create([
+            'mess_id' => $mess->id,
+            'month' => '2026-09',
+            'meal_rate' => 100.00,
+        ]);
+
+        $this->actingAs($superAdmin);
+
+        // First visit
+        $response1 = $this->get(route('dashboard', ['month' => '2026-09']));
+        $response1->assertOk();
+
+        // Second visit
+        $response2 = $this->get(route('dashboard', ['month' => '2026-09']));
+        $response2->assertOk();
+
+        $this->assertSame(1, Setting::withoutGlobalScopes()->where('mess_id', $mess->id)->where('month', '2026-09')->count());
+    }
 }
+

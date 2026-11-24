@@ -4,11 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Auth;
 
 class ActivityLog extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     public $timestamps = true;
 
@@ -27,11 +28,15 @@ class ActivityLog extends Model
         'platform',
         'location',
         'user_agent',
+        'is_hidden',
+        'hidden_at',
     ];
 
     protected $casts = [
         'old_values' => 'array',
         'new_values' => 'array',
+        'is_hidden' => 'boolean',
+        'hidden_at' => 'datetime',
     ];
 
     public static function record($model, string $action): void

@@ -1,24 +1,43 @@
+@php
+    $brand = \App\Models\SiteSetting::getCurrent();
+    $brandName = $brand->brand_name ?: 'Mess Manager';
+    $brandLogo = $brand->brand_logo_src ?: asset('icons/mess-manager.svg');
+@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Mess Manager</title>
+    <meta name="theme-color" content="#0f766e">
+    <meta name="application-name" content="{{ $brandName }}">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="{{ $brandName }}">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="{{ route('pwa.webmanifest') }}?v={{ optional($brand->updated_at)->timestamp ?? time() }}">
+    <link rel="icon" href="{{ $brandLogo }}?v={{ optional($brand->updated_at)->timestamp ?? time() }}">
+    <link rel="apple-touch-icon" href="{{ $brandLogo }}?v={{ optional($brand->updated_at)->timestamp ?? time() }}">
+    <title>{{ $brandName }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
 <body class="min-h-screen bg-slate-100 text-slate-900">
     <x-toast />
     <div class="mx-auto max-w-6xl px-6 py-16">
-        <header class="mb-12 flex items-center justify-between">
-            <div>
-                <p class="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-600">Mess Manager</p>
-                <h1 class="mt-2 text-4xl font-bold tracking-tight sm:text-5xl">Smart mess operations for your daily
-                    routine</h1>
+        <header class="mb-12 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+                @if ($brand->brand_logo_src)
+                    <img src="{{ $brand->brand_logo_src }}" alt="{{ $brandName }}" class="h-14 w-14 rounded-2xl object-contain ring-1 ring-slate-200 bg-white p-1 shadow-sm">
+                @endif
+                <div>
+                    <p class="text-sm font-semibold uppercase tracking-[0.2em] text-emerald-600">{{ $brandName }}</p>
+                    <h1 class="mt-1 text-3xl sm:text-5xl font-bold tracking-tight">Smart mess operations for your daily
+                        routine</h1>
+                </div>
             </div>
             <a href="{{ route('login') }}"
-                class="rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-500">Get
+                class="shrink-0 rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-500/30 transition hover:bg-emerald-500">Get
                 Started</a>
         </header>
 

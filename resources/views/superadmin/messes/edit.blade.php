@@ -47,6 +47,43 @@
                     class="w-full rounded-lg border border-slate-300 px-3 py-2">
             </div>
 
+            <div class="rounded-xl border border-orange-200 bg-orange-50 p-4">
+                <label class="mb-1 block text-sm font-semibold text-orange-950">Mess Entry Popup Message</label>
+                <textarea name="impersonation_popup_message" rows="3" maxlength="2000"
+                    placeholder="যেমন: এই mess-এর আজকের বাজার ও menu দেখে কাজ শুরু করুন।"
+                    class="w-full rounded-lg border border-orange-300 bg-white px-3 py-2">{{ old('impersonation_popup_message', $mess->impersonation_popup_message) }}</textarea>
+                <p class="mt-1 text-xs text-orange-800">Super Admin এই mess-এ ঢুকলে একবার এই message popup-এ দেখাবে।
+                    খালি রাখলে default message দেখাবে।</p>
+            </div>
+
+            <div class="rounded-xl border border-sky-200 bg-sky-50 p-4">
+                <h2 class="font-bold text-sky-950">Login Message Popup</h2>
+                <p class="mt-1 text-xs text-sky-800">Manager login করলে এই popup একবার দেখাবে।</p>
+                <div class="mt-4 space-y-3">
+                    <textarea name="login_popup_message" rows="3" maxlength="2000"
+                        placeholder="যেমন: আজকের বাজারের দায়িত্ব দেখে কাজ শুরু করুন।"
+                        class="w-full rounded-lg border border-sky-300 bg-white px-3 py-2">{{ old('login_popup_message', $mess->login_popup_message) }}</textarea>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <div>
+                            <label class="mb-1 block text-sm font-semibold text-slate-700">কত সেকেন্ড থাকবে</label>
+                            <input type="number" name="login_popup_duration" min="1" max="60"
+                                value="{{ old('login_popup_duration', $mess->login_popup_duration ?: 6) }}"
+                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-sm font-semibold text-slate-700">Animation</label>
+                            <select name="login_popup_animation"
+                                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+                                @foreach (['fade' => 'Fade', 'slide' => 'Slide', 'zoom' => 'Zoom', 'bounce' => 'Bounce'] as $value => $label)
+                                    <option value="{{ $value }}" @selected(old('login_popup_animation', $mess->login_popup_animation ?: 'zoom') === $value)>
+                                        {{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div>
                 <label class="mb-1 block text-sm font-semibold">Mess Status</label>
                 <select name="status" class="w-full rounded-lg border border-slate-300 px-3 py-2">
@@ -92,7 +129,8 @@
                             class="w-full rounded-lg border border-slate-300 px-3 py-2">{{ old('balance_alert_comment', $mess->balance_alert_comment) }}</textarea>
                     </div>
                     <div>
-                        <label class="mb-1 block text-sm font-semibold text-slate-700">Live Dining Scene Message</label>
+                        <label class="mb-1 block text-sm font-semibold text-slate-700">Live Dining Scene
+                            Message</label>
                         <textarea name="dining_scene_message" rows="2" maxlength="255" placeholder="যেমন: খাবার দাও, খিদে লেগেছে!"
                             class="w-full rounded-lg border border-slate-300 px-3 py-2">{{ old('dining_scene_message', $mess->dining_scene_message) }}</textarea>
                         <p class="mt-1 text-xs text-slate-500">Manager dashboard-এর animated dining scene-এ এই message

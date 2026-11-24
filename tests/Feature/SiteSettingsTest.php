@@ -48,5 +48,67 @@ class SiteSettingsTest extends TestCase
         $this->assertStringContainsString('developer', $setting->avatar_path);
 
         $this->get(route('dashboard'))->assertSee('Md. Mithu Rahman');
+        $this->get(route('login'))->assertSee('Mess Manager Pro');
+        $this->get(route('superadmin.dashboard'))->assertSee('Mess Manager Pro');
+        $this->get('/')->assertSee('Mess Manager Pro');
+    }
+
+    public function test_super_admin_can_update_and_remove_brand_logo(): void
+    {
+        $superAdmin = User::create([
+            'name' => 'Super Admin',
+            'email' => 'superadmin@example.com',
+            'password' => bcrypt('secret123'),
+            'role' => User::ROLE_SUPER_ADMIN,
+        ]);
+
+        $this->actingAs($superAdmin);
+
+        // 1. Set brand logo via URL
+        $this->put(route('superadmin.site.settings.update'), [
+            'brand_name' => 'My Mess Brand',
+            'brand_logo_url' => 'https://example.com/logo.png',
+        ])->assertRedirect(route('superadmin.dashboard'));
+
+        $setting = SiteSetting::query()->first();
+        $this->assertSame('https://example.com/logo.png', $setting->brand_logo_src);
+
+        // 2. Remove brand logo
+        $this->put(route('superadmin.site.settings.update'), [
+            'brand_name' => 'My Mess Brand',
+            'remove_brand_logo' => 1,
+        ])->assertRedirect(route('superadmin.dashboard'));
+
+        $setting->refresh();
+        $this->assertNull($setting->brand_logo_path);
+        $this->assertNull($setting->brand_logo_url);
+        $this->assertNull($setting->brand_logo_src);
+    }
+
+    public function test_pwa_manifest_dynamically_reflects_brand_name_and_logo(): void
+    {
+        $superAdmin = User::create([
+            'name' => 'Super Admin',
+            'email' => 'superadmin@example.com',
+            'password' => bcrypt('secret123'),
+            'role' => User::ROLE_SUPER_ADMIN,
+        ]);
+
+        $this->actingAs($superAdmin);
+
+        $this->put(route('superadmin.site.settings.update'), [
+            'brand_name' => 'Smart Mess BD',
+            'brand_logo_url' => 'https://example.com/smart-logo.png',
+        ])->assertRedirect(route('superadmin.dashboard'));
+
+        $response = $this->get('/manifest.webmanifest');
+        $response->assertOk();
+        $response->assertJson([
+            'name' => 'Smart Mess BD',
+            'short_name' => 'Smart Mess BD',
+        ]);
+        $response->assertJsonFragment([
+            'src' => 'https://example.com/smart-logo.png',
+        ]);
     }
 }

@@ -44,4 +44,22 @@ class SiteSetting extends Model
     {
         return self::query()->firstOrCreate([], self::defaults());
     }
+
+    public function getBrandLogoSrcAttribute(): ?string
+    {
+        if ($this->brand_logo_path) {
+            return '/storage/' . $this->brand_logo_path;
+        }
+
+        return $this->brand_logo_url;
+    }
+
+    public function getAvatarSrcAttribute(): string
+    {
+        if ($this->avatar_path) {
+            return '/storage/' . $this->avatar_path;
+        }
+
+        return $this->avatar_url ?: 'https://ui-avatars.com/api/?name=' . urlencode($this->developer_name ?: 'Md. Mithu Rahman') . '&background=fbbf24&color=0f172a&size=128';
+    }
 }

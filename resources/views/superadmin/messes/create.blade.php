@@ -17,18 +17,27 @@
                 class="absolute inset-0 bg-gradient-to-b from-slate-900 via-slate-900 to-indigo-950/20 pointer-events-none">
             </div>
 
+            @php
+                $siteBrand = \App\Models\SiteSetting::getCurrent();
+                $brandName = $siteBrand->brand_name ?: 'Mess Manager';
+            @endphp
             <div class="relative z-10 flex flex-col h-full">
                 <div class="border-b border-white/10 p-6 flex items-center gap-3">
-                    <div
-                        class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
-                        <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                        </svg>
-                    </div>
-                    <div>
+                    @if ($siteBrand->brand_logo_src)
+                        <img src="{{ $siteBrand->brand_logo_src }}" alt="{{ $brandName }}"
+                            class="w-10 h-10 rounded-xl object-contain bg-white/10 p-1 shadow-lg shadow-indigo-500/30 border border-white/10">
+                    @else
+                        <div
+                            class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                            <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                            </svg>
+                        </div>
+                    @endif
+                    <div class="min-w-0">
                         <div class="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-400">Super Admin</div>
-                        <div class="text-xl font-black text-white tracking-tight">Mess Manager</div>
+                        <div class="text-xl font-black text-white tracking-tight truncate">{{ $brandName }}</div>
                     </div>
                 </div>
 

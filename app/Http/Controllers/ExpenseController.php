@@ -76,7 +76,7 @@ class ExpenseController extends Controller
             'member_shares.*' => ['nullable', 'numeric', 'min:0'],
         ]);
 
-        $memberIds = $validated['member_ids'] ?? [];
+        $memberIds = array_map('intval', $validated['member_ids'] ?? []);
         $adjustments = [];
 
         foreach ($request->input('member_adjustments', []) as $memberId => $value) {
@@ -116,8 +116,8 @@ class ExpenseController extends Controller
             'note' => $validated['note'] ?? null,
             'type' => $validated['type'],
             'is_fixed' => $validated['type'] === 'fixed',
-            'member_ids' => $memberIds,
-            'member_adjustments' => $adjustments,
+            'member_ids' => $validated['type'] === 'fixed' ? $memberIds : null,
+            'member_adjustments' => $validated['type'] === 'fixed' ? $adjustments : null,
             'member_shares' => $validated['type'] === 'fixed' ? $memberShares : null,
         ];
     }

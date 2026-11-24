@@ -115,7 +115,11 @@ class SuperAdminFlowTest extends TestCase
             'password' => bcrypt('password123'),
             'role' => User::ROLE_SUPER_ADMIN,
         ]);
-        $mess = \App\Models\Mess::create(['name' => 'Popup Mess', 'address' => 'Dhaka']);
+        $mess = \App\Models\Mess::create([
+            'name' => 'Popup Mess',
+            'address' => 'Dhaka',
+            'impersonation_popup_message' => 'আজকের বাজারের তালিকা দেখে কাজ শুরু করুন।',
+        ]);
         $manager = User::create([
             'name' => 'Popup Manager',
             'email' => 'popup-manager@example.com',
@@ -133,10 +137,68 @@ class SuperAdminFlowTest extends TestCase
         $this->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Popup Mess')
+            ->assertSee('আজকের বাজারের তালিকা দেখে কাজ শুরু করুন।')
             ->assertSee('Mess-এ প্রবেশ করেছেন');
 
         $this->get(route('dashboard'))
             ->assertOk()
             ->assertDontSee('Mess-এ প্রবেশ করেছেন');
+    }
+
+    public function test_manager_login_shows_configured_login_popup_once(): void
+    {
+        $mess = \App\Models\Mess::create([
+            'name' => 'Login Popup Mess',
+            'address' => 'Dhaka',
+            'login_popup_message' => 'আজকের কাজের তালিকা দেখে শুরু করুন।',
+            'login_popup_duration' => 10,
+            'login_popup_animation' => 'slide',
+        ]);
+        $manager = User::create([
+            'name' => 'Login Popup Manager',
+            'email' => 'login-popup-manager@example.com',
+            'password' => bcrypt('password123'),
+            'role' => User::ROLE_MESS_ADMIN,
+            'mess_id' => $mess->id,
+        ]);
+
+        $this->post('/login', [
+            'email' => $manager->email,
+            'password' => 'password123',
+        ])->assertRedirect(route('dashboard'));
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('আজকের কাজের তালিকা দেখে শুরু করুন।')
+            ->assertSee('slide');
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee('আজকের কাজের তালিকা দেখে শুরু করুন।');
+    }
+
+    public function test_previous_mess_entry_popup_message_also_shows_on_manager_login(): void
+    {
+        $mess = \App\Models\Mess::create([
+            'name' => 'Legacy Popup Mess',
+            'address' => 'Dhaka',
+            'impersonation_popup_message' => 'আগের সেট করা message-ও দেখাবে।',
+        ]);
+        $manager = User::create([
+            'name' => 'Legacy Popup Manager',
+            'email' => 'legacy-popup-manager@example.com',
+            'password' => bcrypt('password123'),
+            'role' => User::ROLE_MESS_ADMIN,
+            'mess_id' => $mess->id,
+        ]);
+
+        $this->post('/login', [
+            'email' => $manager->email,
+            'password' => 'password123',
+        ])->assertRedirect(route('dashboard'));
+
+        $this->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('আগের সেট করা message-ও দেখাবে।');
     }
 }

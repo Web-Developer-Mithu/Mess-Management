@@ -56,6 +56,7 @@ class SuperAdminController extends Controller
             'brand_name' => ['nullable', 'string', 'max:255'],
             'brand_logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'brand_logo_url' => ['nullable', 'url', 'max:255'],
+            'remove_brand_logo' => ['nullable', 'boolean'],
             'developer_title' => ['nullable', 'string', 'max:255'],
             'developer_name' => ['nullable', 'string', 'max:255'],
             'developer_tagline' => ['nullable', 'string', 'max:255'],
@@ -64,29 +65,56 @@ class SuperAdminController extends Controller
             'facebook_url' => ['nullable', 'url', 'max:255'],
             'avatar_url' => ['nullable', 'url', 'max:255'],
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_avatar' => ['nullable', 'boolean'],
         ]);
 
         $settings = SiteSetting::getCurrent();
 
-        if ($request->hasFile('brand_logo')) {
+        if ($request->boolean('remove_brand_logo')) {
+            if ($settings->brand_logo_path) {
+                Storage::disk('public')->delete($settings->brand_logo_path);
+            }
+            $validated['brand_logo_path'] = null;
+            $validated['brand_logo_url'] = null;
+        } elseif ($request->hasFile('brand_logo')) {
             if ($settings->brand_logo_path) {
                 Storage::disk('public')->delete($settings->brand_logo_path);
             }
 
             $validated['brand_logo_path'] = $request->file('brand_logo')->store('brand-logos', 'public');
             $validated['brand_logo_url'] = null;
+        } elseif ($request->filled('brand_logo_url')) {
+            if ($settings->brand_logo_path) {
+                Storage::disk('public')->delete($settings->brand_logo_path);
+                $validated['brand_logo_path'] = null;
+            }
+            $validated['brand_logo_url'] = $request->input('brand_logo_url');
         }
 
-        if ($request->hasFile('avatar')) {
+        if ($request->boolean('remove_avatar')) {
+            if ($settings->avatar_path) {
+                Storage::disk('public')->delete($settings->avatar_path);
+            }
+            $validated['avatar_path'] = null;
+            $validated['avatar_url'] = null;
+        } elseif ($request->hasFile('avatar')) {
             if ($settings->avatar_path) {
                 Storage::disk('public')->delete($settings->avatar_path);
             }
 
             $validated['avatar_path'] = $request->file('avatar')->store('developer-avatars', 'public');
             $validated['avatar_url'] = null;
+        } elseif ($request->filled('avatar_url')) {
+            if ($settings->avatar_path) {
+                Storage::disk('public')->delete($settings->avatar_path);
+                $validated['avatar_path'] = null;
+            }
+            $validated['avatar_url'] = $request->input('avatar_url');
         }
 
         $settings->fill($validated)->save();
+
+        \App\Http\Controllers\PwaController::syncStaticManifestFile();
 
         return redirect()->route('superadmin.dashboard')->with('success', 'Site branding updated successfully.');
     }
@@ -98,6 +126,10 @@ class SuperAdminController extends Controller
             'address' => ['nullable', 'string', 'max:255'],
             'status' => ['sometimes', 'in:active,inactive'],
             'inactive_message' => ['nullable', 'string', 'max:1000'],
+            'impersonation_popup_message' => ['nullable', 'string', 'max:2000'],
+            'login_popup_message' => ['nullable', 'string', 'max:2000'],
+            'login_popup_duration' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:60'],
+            'login_popup_animation' => ['sometimes', 'nullable', 'in:fade,slide,zoom,bounce'],
             'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'balance_alert_threshold' => ['nullable', 'numeric', 'min:0'],
             'balance_alert_comment' => ['nullable', 'string', 'max:1000'],
@@ -188,6 +220,10 @@ class SuperAdminController extends Controller
         session()->flash('impersonation_popup', [
             'mess_name' => $manager->mess?->name ?? 'Mess',
             'manager_name' => $manager->name,
+            'message' => $manager->mess?->impersonation_popup_message
+                ?: 'আপনি এই mess-এর dashboard দেখছেন।',
+            'duration' => (int) ($manager->mess?->login_popup_duration ?: 6),
+            'animation' => $manager->mess?->login_popup_animation ?: 'zoom',
         ]);
 
         return redirect()->route('dashboard');

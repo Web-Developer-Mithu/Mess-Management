@@ -15,10 +15,51 @@ class LoginController extends Controller
 
     public function login(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
+        $input = $request->validate([
+            'email' => ['required', 'string'],
             'password' => ['required'],
         ]);
+
+        $loginInput = trim($input['email']);
+        $password = $input['password'];
+
+        // Determine if logging in by email, username or phone
+        $credentials = ['email' => $loginInput, 'password' => $password];
+
+        if (! filter_var($loginInput, FILTER_VALIDATE_EMAIL)) {
+            $cleanPhone = preg_replace('/[^0-9]/', '', $loginInput);
+
+            // Find member by phone
+            $member = \App\Models\Member::where('phone', $loginInput)
+                ->orWhere('phone', $cleanPhone)
+                ->orWhere('phone', 'like', "%{$cleanPhone}%")
+                ->first();
+
+            if ($member) {
+                $user = $member->user ?: \App\Models\User::where('member_id', $member->id)->first();
+                if (! $user) {
+                    $email = !empty($member->email) ? $member->email : ('member_' . $member->id . '@mess.local');
+                    $user = \App\Models\User::firstOrCreate(
+                        ['email' => $email],
+                        [
+                            'name' => $member->name,
+                            'password' => \Illuminate\Support\Facades\Hash::make($password),
+                            'role' => \App\Models\User::ROLE_MEMBER,
+                            'mess_id' => $member->mess_id,
+                            'member_id' => $member->id,
+                        ]
+                    );
+                    $member->update(['user_id' => $user->id]);
+                }
+                $credentials = ['email' => $user->email, 'password' => $password];
+            } else {
+                // Try finding user by name or username
+                $user = \App\Models\User::where('email', $loginInput)->orWhere('name', $loginInput)->first();
+                if ($user) {
+                    $credentials = ['email' => $user->email, 'password' => $password];
+                }
+            }
+        }
 
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
@@ -42,7 +83,27 @@ class LoginController extends Controller
                 ])->with('error', $inactiveMsg)->onlyInput('email');
             }
 
-            return redirect()->intended(route('dashboard'))->with('success', 'সফলভাবে লগইন হয়েছে। স্বাগতম!');
+            // Member specific redirection
+            if ($user->isMember()) {
+                return redirect()->intended(route('member.my_meals'))->with('success', 'স্বাগতম, ' . $user->name . '! আপনার মিল পোর্টালে লগইন হয়েছে।');
+            }
+
+            $redirect = redirect()->intended(route('dashboard'))->with('success', 'সফলভাবে লগইন হয়েছে। স্বাগতম!');
+
+            $popupMessage = $user?->mess?->login_popup_message
+                ?: $user?->mess?->impersonation_popup_message;
+
+            if ($popupMessage) {
+                $redirect->with('login_popup', [
+                    'mess_name' => $user->mess->name,
+                    'manager_name' => $user->name,
+                    'message' => $popupMessage,
+                    'duration' => (int) ($user->mess->login_popup_duration ?: 6),
+                    'animation' => $user->mess->login_popup_animation ?: 'zoom',
+                ]);
+            }
+
+            return $redirect;
         }
 
         return back()->withErrors([

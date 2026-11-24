@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -12,13 +11,9 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array<int, string>
-     */
     const ROLE_SUPER_ADMIN = 'super_admin';
     const ROLE_MESS_ADMIN = 'mess_admin';
+    const ROLE_MEMBER = 'member';
 
     protected $fillable = [
         'name',
@@ -26,6 +21,7 @@ class User extends Authenticatable
         'password',
         'role',
         'mess_id',
+        'member_id',
     ];
 
     protected $hidden = [
@@ -43,8 +39,23 @@ class User extends Authenticatable
         return $this->belongsTo(Mess::class);
     }
 
-    public function isSuperAdmin()
+    public function member()
+    {
+        return $this->belongsTo(Member::class);
+    }
+
+    public function isSuperAdmin(): bool
     {
         return $this->role === self::ROLE_SUPER_ADMIN;
+    }
+
+    public function isMessAdmin(): bool
+    {
+        return $this->role === self::ROLE_MESS_ADMIN;
+    }
+
+    public function isMember(): bool
+    {
+        return $this->role === self::ROLE_MEMBER;
     }
 }

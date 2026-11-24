@@ -118,4 +118,57 @@ class MemberManagementTest extends TestCase
 
         $this->assertDatabaseHas('members', ['id' => $member->id, 'deleted_at' => null]);
     }
+
+    public function test_member_gender_can_be_saved_and_bulk_updated(): void
+    {
+        $mess = Mess::create([
+            'name' => 'Gender Test Mess',
+            'address' => 'Dhaka',
+        ]);
+
+        $user = User::create([
+            'name' => 'Manager User',
+            'email' => 'gender_admin@example.com',
+            'password' => Hash::make('password123'),
+            'role' => User::ROLE_MESS_ADMIN,
+            'mess_id' => $mess->id,
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('members.store'), [
+                'name' => 'Fatema Begum',
+                'gender' => 'female',
+                'phone' => '01712345678',
+                'status' => 'active',
+                'mess_role' => 'সহকারী ম্যানেজার',
+            ])
+            ->assertRedirect(route('dashboard'));
+
+        $this->assertDatabaseHas('members', [
+            'name' => 'Fatema Begum',
+            'gender' => 'female',
+            'mess_id' => $mess->id,
+        ]);
+
+        $member = Member::where('name', 'Fatema Begum')->first();
+
+        $this->actingAs($user)
+            ->post(route('members.bulk.update'), [
+                'members' => [
+                    $member->id => [
+                        'name' => 'Fatema Begum',
+                        'gender' => 'female',
+                        'mess_role' => 'ম্যানেজার',
+                        'status' => 'active',
+                    ],
+                ],
+            ])
+            ->assertRedirect(route('members.index'));
+
+        $this->assertDatabaseHas('members', [
+            'id' => $member->id,
+            'gender' => 'female',
+            'mess_role' => 'ম্যানেজার',
+        ]);
+    }
 }

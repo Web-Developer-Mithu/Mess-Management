@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\ActivityLog;
+use App\Models\Expense;
 use App\Models\Member;
 use App\Models\Mess;
 use App\Models\Payment;
@@ -155,5 +156,69 @@ class ActivityLogTest extends TestCase
         $this->assertStringContainsString('Payment ৳1,250.00', $log->details);
         $this->assertEquals(1000, (float) $log->old_values['amount']);
         $this->assertEquals(1250, (float) $log->new_values['amount']);
+    }
+
+    public function test_super_admin_can_delete_and_restore_activity_logs_from_trash(): void
+    {
+        $mess = Mess::create(['name' => 'Sync Mess', 'address' => 'Dhaka']);
+        $superAdmin = User::create([
+            'name' => 'Super Admin Trash',
+            'email' => 'super-trash@example.com',
+            'password' => Hash::make('password123'),
+            'role' => User::ROLE_SUPER_ADMIN,
+        ]);
+        $member = Member::create(['mess_id' => $mess->id, 'name' => 'Test Member', 'status' => 'active']);
+        $expense = Expense::create([
+            'mess_id' => $mess->id,
+            'category' => 'Grocery',
+            'amount' => 500,
+            'date' => '2026-09-17',
+            'type' => 'meal',
+        ]);
+
+        $log = ActivityLog::where('model_type', Expense::class)
+            ->where('model_id', $expense->id)
+            ->firstOrFail();
+
+        // 1. Deleting log moves log to trash AND soft-deletes the expense from the mess
+        $this->actingAs($superAdmin)
+            ->delete(route('superadmin.activity.logs.destroy', $log))
+            ->assertSessionHas('success');
+
+        $this->assertSoftDeleted('activity_logs', ['id' => $log->id]);
+        $this->assertSoftDeleted('expenses', ['id' => $expense->id]);
+
+        // 2. Visible in trash
+        $this->actingAs($superAdmin)
+            ->get(route('superadmin.activity.logs.trash'))
+            ->assertOk()
+            ->assertSee('Grocery');
+
+        // 3. Hide from trash sends to Hidden Items vault
+        $this->actingAs($superAdmin)
+            ->post(route('superadmin.activity.logs.hide', $log->id))
+            ->assertSessionHas('success');
+
+        $this->assertTrue((bool) $log->fresh()->is_hidden);
+
+        $this->actingAs($superAdmin)
+            ->get(route('superadmin.hidden.items'))
+            ->assertOk()
+            ->assertSee('Grocery');
+
+        // 4. Unhide from Hidden Items brings it back
+        $this->actingAs($superAdmin)
+            ->post(route('superadmin.activity.logs.unhide', $log->id))
+            ->assertSessionHas('success');
+
+        $this->assertFalse((bool) $log->fresh()->is_hidden);
+
+        // 5. Restore from trash restores the activity log AND restores the expense in the mess
+        $this->actingAs($superAdmin)
+            ->post(route('superadmin.activity.logs.trash.restore', $log->id))
+            ->assertSessionHas('success');
+
+        $this->assertNotSoftDeleted('activity_logs', ['id' => $log->id]);
+        $this->assertNotSoftDeleted('expenses', ['id' => $expense->id]);
     }
 }

@@ -8,9 +8,19 @@ use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\WeeklyMenuController;
-use Illuminate\Support\Facades\Route;
-
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\BazarListController;
+use App\Http\Controllers\NoticeController;
+use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\DailyMealController;
+use App\Http\Controllers\MemberPortalController;
+use App\Http\Controllers\MealDecisionController;
+use App\Http\Controllers\MealScheduleController;
+
+use App\Http\Controllers\PwaController;
+
+Route::get('/manifest.webmanifest', [PwaController::class, 'manifest'])->name('pwa.webmanifest');
+Route::get('/manifest.json', [PwaController::class, 'manifest'])->name('pwa.manifest');
 
 Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [LoginController::class, 'login']);
@@ -21,15 +31,20 @@ Route::get('/', [MessDashboardController::class, 'index'])->name('dashboard');
 Route::middleware(['auth', 'mess.active'])->group(function () {
     Route::get('/mess/settings', [MessDashboardController::class, 'settings'])->name('mess.settings');
     Route::put('/mess/settings', [MessDashboardController::class, 'updateSettings'])->name('mess.settings.update');
+    Route::post('/mess/animation-schedule', [MessDashboardController::class, 'updateAnimationSchedule'])->name('mess.animation.schedule');
     Route::get('/menus/weekly', [WeeklyMenuController::class, 'edit'])->name('menus.weekly');
     Route::put('/menus/weekly', [WeeklyMenuController::class, 'update'])->name('menus.weekly.update');
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('/reports/expenses', [ReportController::class, 'expenses'])->name('reports.expenses');
 
+    Route::get('/members', [MemberController::class, 'index'])->name('members.index');
+    Route::post('/members/bulk-update', [MemberController::class, 'bulkUpdate'])->name('members.bulk.update');
+    Route::post('/members/roles', [MemberController::class, 'storeCustomRole'])->name('members.roles.store');
     Route::get('/members/create', [MemberController::class, 'create'])->name('members.create');
     Route::post('/members', [MemberController::class, 'store'])->name('members.store');
     Route::get('/members/{member}/edit', [MemberController::class, 'edit'])->name('members.edit');
     Route::put('/members/{member}', [MemberController::class, 'update'])->name('members.update');
+    Route::post('/members/{member}/credentials', [MemberController::class, 'updateCredentials'])->name('members.credentials.update');
     Route::delete('/members/{member}', [MemberController::class, 'destroy'])->name('members.destroy');
     Route::post('/members/{member}/restore', [MemberController::class, 'restore'])->name('members.restore');
     Route::get('/members/trash', [MemberController::class, 'trash'])->name('members.trash');
@@ -39,6 +54,21 @@ Route::middleware(['auth', 'mess.active'])->group(function () {
     Route::get('/meals/bulk/create', [MealController::class, 'createBulk'])->name('meals.bulk.create');
     Route::post('/meals/bulk', [MealController::class, 'storeBulk'])->name('meals.bulk.store');
 
+    Route::get('/meals/schedules', [MealScheduleController::class, 'index'])->name('meals.schedules.index');
+    Route::post('/meals/schedules', [MealScheduleController::class, 'store'])->name('meals.schedules.store');
+    Route::put('/meals/schedules/{mealSchedule}', [MealScheduleController::class, 'update'])->name('meals.schedules.update');
+    Route::delete('/meals/schedules/{mealSchedule}', [MealScheduleController::class, 'destroy'])->name('meals.schedules.destroy');
+    Route::post('/meals/schedules/policy', [MealScheduleController::class, 'updatePolicy'])->name('meals.schedules.policy');
+    Route::get('/meals/daily-board', [DailyMealController::class, 'index'])->name('meals.daily.board');
+    Route::post('/meals/daily-board/toggle', [DailyMealController::class, 'toggleSlot'])->name('meals.daily.toggle');
+
+    Route::get('/my-meals', [MemberPortalController::class, 'myMeals'])->name('member.my_meals');
+    Route::post('/my-meals/toggle', [MemberPortalController::class, 'toggleMySlot'])->name('member.my_meals.toggle');
+
+    Route::get('/meal-schedules', [MealScheduleController::class, 'index'])->name('meal_schedules.index');
+    Route::post('/meal-schedules', [MealScheduleController::class, 'store'])->name('meal_schedules.store');
+    Route::post('/meal-schedules/{mealSchedule}/decision', [MealDecisionController::class, 'store'])->name('meal_schedules.decision.store');
+
     Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
     Route::get('/expenses/create', [ExpenseController::class, 'create'])->name('expenses.create');
     Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
@@ -47,8 +77,39 @@ Route::middleware(['auth', 'mess.active'])->group(function () {
     Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
     Route::post('/expenses/{expense}/restore', [ExpenseController::class, 'restore'])->name('expenses.restore');
 
+    Route::get('/members/{member}/statement', [MemberController::class, 'statement'])->name('members.statement');
+
+    Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
     Route::get('/payments/create', [PaymentController::class, 'create'])->name('payments.create');
     Route::post('/payments', [PaymentController::class, 'store'])->name('payments.store');
+    Route::get('/payments/{payment}/edit', [PaymentController::class, 'edit'])->name('payments.edit');
+    Route::put('/payments/{payment}', [PaymentController::class, 'update'])->name('payments.update');
+    Route::delete('/payments/{payment}', [PaymentController::class, 'destroy'])->name('payments.destroy');
+    Route::get('/payments/{payment}/receipt', [PaymentController::class, 'receipt'])->name('payments.receipt');
+
+    Route::get('/bazar', [BazarListController::class, 'index'])->name('bazar.index');
+    Route::post('/bazar', [BazarListController::class, 'store'])->name('bazar.store');
+    Route::put('/bazar/{bazarList}', [BazarListController::class, 'update'])->name('bazar.update');
+    Route::post('/bazar/{bazarList}/toggle', [BazarListController::class, 'toggleStatus'])->name('bazar.toggle');
+    Route::post('/bazar/{bazarList}/convert-to-expense', [BazarListController::class, 'convertToExpense'])->name('bazar.convert');
+    Route::delete('/bazar/{bazarList}', [BazarListController::class, 'destroy'])->name('bazar.destroy');
+
+    Route::get('/notices', [NoticeController::class, 'index'])->name('notices.index');
+    Route::post('/notices', [NoticeController::class, 'store'])->name('notices.store');
+    Route::put('/notices/{notice}', [NoticeController::class, 'update'])->name('notices.update');
+    Route::post('/notices/{notice}/toggle', [NoticeController::class, 'toggleActive'])->name('notices.toggle');
+    Route::delete('/notices/{notice}', [NoticeController::class, 'destroy'])->name('notices.destroy');
+
+    Route::post('/mess/close-month', [MessDashboardController::class, 'closeMonth'])->name('mess.close.month');
+    Route::post('/mess/reopen-month', [MessDashboardController::class, 'reopenMonth'])->name('mess.reopen.month');
+
+    Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
+    Route::post('/inventory', [InventoryController::class, 'store'])->name('inventory.store');
+    Route::put('/inventory/{inventoryItem}', [InventoryController::class, 'update'])->name('inventory.update');
+    Route::post('/inventory/{inventoryItem}/adjust', [InventoryController::class, 'adjustStock'])->name('inventory.adjust');
+    Route::post('/inventory/{inventoryItem}/send-to-bazar', [InventoryController::class, 'sendToBazar'])->name('inventory.send_to_bazar');
+    Route::delete('/inventory/{inventoryItem}', [InventoryController::class, 'destroy'])->name('inventory.destroy');
+
     Route::get('/account/password/edit', [PasswordController::class, 'editOwn'])->name('account.password.edit');
     Route::put('/account/password', [PasswordController::class, 'updateOwn'])->name('account.password.update');
     
@@ -70,6 +131,15 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::post('/superadmin/messes/{mess}/deactivate', [\App\Http\Controllers\SuperAdminController::class, 'deactivateMess'])->name('superadmin.messes.deactivate');
     Route::post('/superadmin/messes/{mess}/activate', [\App\Http\Controllers\SuperAdminController::class, 'activateMess'])->name('superadmin.messes.activate');
     Route::get('/superadmin/activity-logs', [\App\Http\Controllers\ActivityLogController::class, 'index'])->name('superadmin.activity.logs');
+    Route::delete('/superadmin/activity-logs/{activityLog}', [\App\Http\Controllers\ActivityLogController::class, 'destroy'])->name('superadmin.activity.logs.destroy');
+    Route::post('/superadmin/activity-logs/bulk-delete', [\App\Http\Controllers\ActivityLogController::class, 'bulkDestroy'])->name('superadmin.activity.logs.bulk.destroy');
+    Route::get('/superadmin/activity-logs-trash', [\App\Http\Controllers\ActivityLogController::class, 'trash'])->name('superadmin.activity.logs.trash');
+    Route::post('/superadmin/activity-logs/{id}/trash-restore', [\App\Http\Controllers\ActivityLogController::class, 'restoreLog'])->name('superadmin.activity.logs.trash.restore');
+    Route::post('/superadmin/activity-logs-trash/restore-all', [\App\Http\Controllers\ActivityLogController::class, 'restoreAll'])->name('superadmin.activity.logs.trash.restore.all');
+    Route::post('/superadmin/activity-logs/{id}/hide', [\App\Http\Controllers\ActivityLogController::class, 'hide'])->name('superadmin.activity.logs.hide');
+    Route::post('/superadmin/activity-logs/bulk-hide', [\App\Http\Controllers\ActivityLogController::class, 'bulkHide'])->name('superadmin.activity.logs.bulk.hide');
+    Route::get('/superadmin/hidden-items', [\App\Http\Controllers\ActivityLogController::class, 'hiddenItems'])->name('superadmin.hidden.items');
+    Route::post('/superadmin/activity-logs/{id}/unhide', [\App\Http\Controllers\ActivityLogController::class, 'unhide'])->name('superadmin.activity.logs.unhide');
     Route::post('/superadmin/activity-logs/{activityLog}/restore', [\App\Http\Controllers\ActivityLogController::class, 'restore'])->name('superadmin.activity.logs.restore');
     Route::get('/superadmin/warnings', [\App\Http\Controllers\SuperAdminController::class, 'warnings'])->name('superadmin.warnings');
     Route::get('/superadmin/users/{user}/password/edit', [PasswordController::class, 'editForUser'])->name('superadmin.users.password.edit');

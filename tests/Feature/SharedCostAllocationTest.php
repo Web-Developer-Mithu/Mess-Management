@@ -50,5 +50,20 @@ class SharedCostAllocationTest extends TestCase
         ])->assertSessionHasErrors('member_shares');
 
         $this->assertSame(1, Expense::count());
+
+        // Test with string IDs from HTML form POST
+        $this->actingAs($user)->post(route('expenses.store'), [
+            'date' => '2026-09-18',
+            'category' => 'Internet',
+            'amount' => '600.00',
+            'type' => 'fixed',
+            'member_ids' => [(string) $first->id, (string) $second->id],
+            'member_shares' => [(string) $first->id => '300.00', (string) $second->id => '300.00'],
+        ])->assertRedirect(route('dashboard', ['month' => '2026-09']));
+
+        $this->assertSame(2, Expense::count());
+        $latest = Expense::latest('id')->first();
+        $this->assertSame(300.0, (float) $latest->member_shares[$first->id]);
+        $this->assertSame(300.0, (float) $latest->member_shares[$second->id]);
     }
 }

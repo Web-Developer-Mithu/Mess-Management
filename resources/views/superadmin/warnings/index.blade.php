@@ -64,6 +64,17 @@
                             <p class="mt-2 text-xs text-slate-500">Inactive হলে manager-এর login ও সব কাজ বন্ধ থাকবে।
                             </p>
                         </div>
+                        <div class="rounded-xl border border-sky-200 bg-sky-50 p-4">
+                            <div class="flex items-center justify-between gap-3">
+                                <p class="text-xs font-black uppercase tracking-wide text-sky-700">Login Message Popup
+                                </p>
+                                <p class="font-black text-sky-950">{{ $mess->login_popup_duration ?: 6 }} sec</p>
+                            </div>
+                            <p class="mt-2 whitespace-pre-line text-sm text-sky-950">
+                                {{ $mess->login_popup_message ?: 'No login popup message set.' }}</p>
+                            <p class="mt-2 text-xs text-sky-700">Animation:
+                                {{ ucfirst($mess->login_popup_animation ?: 'zoom') }}</p>
+                        </div>
                     </div>
                     <a href="{{ route('superadmin.messes.edit', $mess) }}"
                         class="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-amber-500 px-4 py-3 text-sm font-bold text-white hover:bg-amber-400">Edit

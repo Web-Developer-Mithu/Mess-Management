@@ -1,17 +1,24 @@
+@php
+    $siteBrand = \App\Models\SiteSetting::getCurrent();
+    $brandName = $siteBrand->brand_name ?: 'Mess Manager';
+    $brandLogo = $siteBrand->brand_logo_src ?: asset('icons/mess-manager.svg');
+@endphp
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0f766e">
+    <meta name="application-name" content="{{ $brandName }}">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
-    <link rel="icon" href="{{ asset('icons/mess-manager.svg') }}" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="{{ asset('icons/mess-manager.svg') }}">
-    <title>Login - Mess Manager</title>
+    <meta name="apple-mobile-web-app-title" content="{{ $brandName }}">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="{{ route('pwa.webmanifest') }}?v={{ optional($siteBrand->updated_at)->timestamp ?? time() }}">
+    <link rel="icon" href="{{ $brandLogo }}?v={{ optional($siteBrand->updated_at)->timestamp ?? time() }}">
+    <link rel="apple-touch-icon" href="{{ $brandLogo }}?v={{ optional($siteBrand->updated_at)->timestamp ?? time() }}">
+    <title>লগইন — {{ $brandName }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         @keyframes float-smoke {
@@ -236,16 +243,23 @@
         <div class="fire-glow bg-neutral-900/80 backdrop-blur-xl rounded-3xl p-8 sm:p-10">
 
             <div class="text-center mb-8">
-                <div
-                    class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-red-500 to-orange-600 mb-4 shadow-[0_0_20px_rgba(239,68,68,0.6)]">
-                    <svg class="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z" />
-                    </svg>
-                </div>
-                <h1 class="text-3xl font-black text-white tracking-tight">Mess Manager</h1>
+                @if ($siteBrand->brand_logo_src)
+                    <div class="inline-flex items-center justify-center mb-4">
+                        <img src="{{ $siteBrand->brand_logo_src }}" alt="{{ $brandName }}"
+                            class="w-16 h-16 rounded-2xl object-contain shadow-[0_0_20px_rgba(239,68,68,0.4)] border border-red-500/30 p-1.5 bg-neutral-900/80">
+                    </div>
+                @else
+                    <div
+                        class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-red-500 to-orange-600 mb-4 shadow-[0_0_20px_rgba(239,68,68,0.6)]">
+                        <svg class="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9.879 16.121A3 3 0 1012.015 11L11 14H9c0 .768.293 1.536.879 2.121z" />
+                        </svg>
+                    </div>
+                @endif
+                <h1 class="text-3xl font-black text-white tracking-tight">{{ $brandName }}</h1>
                 <p class="mt-2 text-sm text-neutral-400">আপনার সুস্বাদু রান্নার হিসেব রাখুন</p>
             </div>
 
@@ -253,7 +267,7 @@
                 @csrf
 
                 <div>
-                    <label for="email" class="block text-sm font-bold text-neutral-300 mb-2">ইমেইল অ্যাড্রেস</label>
+                    <label for="email" class="block text-sm font-bold text-neutral-300 mb-2">ইমেইল অ্যাড্রেস বা মোবাইল নম্বর</label>
                     <div class="relative">
                         <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                             <svg class="h-5 w-5 text-neutral-500" fill="none" viewBox="0 0 24 24"
@@ -262,10 +276,10 @@
                                     d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
                             </svg>
                         </div>
-                        <input type="email" id="email" name="email" value="{{ old('email') }}" required
+                        <input type="text" id="email" name="email" value="{{ old('email') }}" required
                             autofocus
                             class="input-fire w-full pl-11 pr-4 py-3 bg-neutral-950/50 border border-neutral-800 rounded-xl text-white placeholder-neutral-500 focus:outline-none transition-all duration-300"
-                            placeholder="আপনার ইমেইল লিখুন">
+                            placeholder="ইমেইল বা মোবাইল নম্বর লিখুন">
                     </div>
                     @error('email')
                         <p class="mt-2 text-sm text-red-500 font-medium flex items-center gap-1">
@@ -308,7 +322,7 @@
         </div>
 
         <p class="text-center text-xs text-neutral-600 mt-6 font-medium">
-            &copy; {{ date('Y') }} Mess Manager. All rights reserved.
+            &copy; {{ date('Y') }} {{ $brandName }}. All rights reserved.
         </p>
     </div>
 </body>
