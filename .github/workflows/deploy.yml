@@ -1,0 +1,163 @@
+name: Deploy to VPS
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**/*.md'
+      - '.gitignore'
+      - 'deploy.sh'
+  workflow_dispatch: {}
+
+concurrency:
+  group: vps-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    name: Build & Deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, xml, ctype, json, bcmath, curl, fileinfo, gd, zip, intl, pdo_mysql, sockets, opcache, dom
+          coverage: none
+          tools: composer:v2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install PHP Dependencies
+        run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+
+      - name: Install Frontend Dependencies & Build Assets
+        run: |
+          npm ci
+          npm run build
+
+      - name: Set up SSH Deploy Key
+        id: ssh
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ vars.SSH_KNOWN_HOSTS || secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ vars.SSH_HOST || secrets.SSH_HOST }}
+          SSH_USERNAME: ${{ vars.SSH_USERNAME || secrets.SSH_USERNAME }}
+          SSH_PORT: ${{ vars.SSH_PORT || secrets.SSH_PORT || '22' }}
+          VPS_PATH: ${{ vars.VPS_PATH || secrets.VPS_PATH }}
+        run: |
+          set -euo pipefail
+          for required in SSH_HOST SSH_USERNAME SSH_PRIVATE_KEY; do
+            if [ -z "${!required:-}" ]; then
+              echo "::error::${required} is missing in GitHub Repository Secrets/Variables."
+              exit 1
+            fi
+          done
+
+          if [ -z "${VPS_PATH:-}" ]; then
+            echo "::error::VPS_PATH must be set in GitHub Variables (e.g. /home/username/public_html or /var/www/mess)."
+            exit 1
+          fi
+
+          echo "path=${VPS_PATH}" >> "$GITHUB_OUTPUT"
+
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          if [ -n "${SSH_KNOWN_HOSTS:-}" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+            chmod 644 ~/.ssh/known_hosts
+            STRICT_CHECK="yes"
+            KNOWN_HOSTS_ENTRY="UserKnownHostsFile ~/.ssh/known_hosts"
+          else
+            STRICT_CHECK="no"
+            KNOWN_HOSTS_ENTRY="UserKnownHostsFile /dev/null"
+          fi
+
+          {
+            echo "Host vps"
+            echo "  HostName ${SSH_HOST}"
+            echo "  User ${SSH_USERNAME}"
+            echo "  Port ${SSH_PORT}"
+            echo "  IdentityFile ~/.ssh/deploy_key"
+            echo "  StrictHostKeyChecking ${STRICT_CHECK}"
+            echo "  ${KNOWN_HOSTS_ENTRY}"
+          } > ~/.ssh/config
+          chmod 600 ~/.ssh/config
+
+      - name: Deploy Code to VPS via rsync
+        env:
+          VPS_PATH: ${{ steps.ssh.outputs.path }}
+        run: |
+          ssh vps "mkdir -p '${VPS_PATH}'"
+          rsync -az \
+            --rsync-path="mkdir -p '${VPS_PATH}' && rsync" \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='node_modules/' \
+            --exclude='tests/' \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            --exclude='storage/' \
+            --exclude='public/storage' \
+            --exclude='public/uploads/' \
+            --exclude='*.sql' \
+            ./ "vps:${VPS_PATH}/"
+
+      - name: Configure Storage, Permissions, Migration & Cache on VPS
+        env:
+          VPS_PATH: ${{ steps.ssh.outputs.path }}
+        run: |
+          ssh vps sh -s -- "${VPS_PATH}" <<'REMOTE'
+          set -e
+          cd "$1"
+
+          # 0. Ensure .env exists on VPS
+          if [ ! -f .env ]; then
+            echo "::error::.env file is missing in $1 on your VPS!"
+            echo "Please create a .env file inside $1 on your server with your DB credentials."
+            exit 1
+          fi
+
+          # 1. Ensure storage directories exist
+          mkdir -p storage/framework/cache/data \
+                   storage/framework/sessions \
+                   storage/framework/views \
+                   storage/logs \
+                   storage/app/public \
+                   bootstrap/cache
+
+          # 2. Fix storage symlink
+          if [ ! -L public/storage ]; then
+            php artisan storage:link || true
+          fi
+
+          # 3. Fix permissions
+          chmod -R 775 storage bootstrap/cache 2>/dev/null || true
+
+          # 4. Clear old caches and run migrations
+          php artisan config:clear
+          php artisan route:clear
+          php artisan view:clear
+          php artisan migrate --force --no-interaction
+
+          # 5. Optimize for production
+          php artisan optimize
+          # PWA manifest is built from DB settings; rsync just overwrote it with the repo copy
+          php artisan tinker --execute='App\Http\Controllers\PwaController::syncStaticManifestFile();' || true
+          echo "Deployment finished successfully!"
+          REMOTE
