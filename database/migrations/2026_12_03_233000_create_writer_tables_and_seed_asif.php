@@ -12,30 +12,34 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('writer_profiles', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('slug')->unique();
-            $table->string('name');
-            $table->string('tagline')->nullable();
-            $table->string('quote')->nullable();
-            $table->text('bio')->nullable();
-            $table->string('email')->nullable();
-            $table->string('location')->nullable();
-            $table->timestamps();
-        });
+        if (!Schema::hasTable('writer_profiles')) {
+            Schema::create('writer_profiles', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+                $table->string('slug')->unique();
+                $table->string('name');
+                $table->string('tagline')->nullable();
+                $table->string('quote')->nullable();
+                $table->text('bio')->nullable();
+                $table->string('email')->nullable();
+                $table->string('location')->nullable();
+                $table->timestamps();
+            });
+        }
 
-        Schema::create('writer_posts', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('writer_profile_id')->constrained('writer_profiles')->cascadeOnDelete();
-            $table->string('type')->default('poem'); // poem | book | story | article
-            $table->string('title');
-            $table->string('category')->nullable();
-            $table->string('published_year')->nullable();
-            $table->longText('content');
-            $table->boolean('is_published')->default(true);
-            $table->timestamps();
-        });
+        if (!Schema::hasTable('writer_posts')) {
+            Schema::create('writer_posts', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('writer_profile_id')->constrained('writer_profiles')->cascadeOnDelete();
+                $table->string('type')->default('poem'); // poem | book | story | article
+                $table->string('title');
+                $table->string('category')->nullable();
+                $table->string('published_year')->nullable();
+                $table->longText('content');
+                $table->boolean('is_published')->default(true);
+                $table->timestamps();
+            });
+        }
 
         // Seed Asif Ahmed writer account & profile
         $user = User::firstOrCreate(
