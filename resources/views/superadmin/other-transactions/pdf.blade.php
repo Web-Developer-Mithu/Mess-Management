@@ -16,6 +16,10 @@
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
         }
+        tr, .avoid-break {
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+        }
         @media print {
             .no-print { display: none !important; }
             body { background: #ffffff !important; padding: 0 !important; }
@@ -69,7 +73,7 @@
         <!-- Report Sheet -->
         <div id="reportContent" class="print-container rounded-2xl border border-slate-200 bg-white shadow-lg overflow-hidden {{ !empty($isShared) && empty($allowScreenshot) ? 'no-screenshot' : '' }}">
             <!-- Colorful Header Banner -->
-            <div class="bg-gradient-to-r from-indigo-700 via-indigo-600 to-violet-600 px-8 py-6 text-white">
+            <div class="bg-gradient-to-r from-indigo-700 via-indigo-600 to-violet-600 px-6 py-4 text-white">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div class="flex items-center gap-4">
                         @if ($account->logo_path)
@@ -105,35 +109,35 @@
                 </div>
             </div>
 
-            <div class="p-8">
+            <div class="p-5">
                 <!-- Colorful Summary Cards -->
-                <div class="grid grid-cols-1 sm:grid-cols-{{ $openingBalance !== null ? '5' : '3' }} gap-3 mb-7">
+                <div class="avoid-break grid grid-cols-1 sm:grid-cols-{{ $openingBalance !== null ? '5' : '3' }} gap-2.5 mb-4">
                     @if ($openingBalance !== null)
-                        <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
-                            <div class="text-[11px] font-semibold uppercase tracking-wider text-amber-700">Prev. Closing</div>
-                            <div class="text-lg font-bold {{ $openingBalance >= 0 ? 'text-emerald-700' : 'text-rose-700' }} mt-1">
+                        <div class="rounded-lg border border-amber-200 bg-amber-50/80 p-3">
+                            <div class="text-[10px] font-semibold uppercase tracking-wider text-amber-700">Prev. Closing</div>
+                            <div class="text-base font-bold {{ $openingBalance >= 0 ? 'text-emerald-700' : 'text-rose-700' }} mt-0.5">
                                 ৳ {{ number_format($openingBalance, 2) }}
                             </div>
                         </div>
                     @endif
-                    <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-4">
-                        <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-600">Total Expense</div>
-                        <div class="text-lg font-bold text-rose-700 mt-1">৳ {{ number_format($totalExpense, 2) }}</div>
+                    <div class="rounded-lg border border-rose-200 bg-rose-50/80 p-3">
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-rose-600">Total Expense</div>
+                        <div class="text-base font-bold text-rose-700 mt-0.5">৳ {{ number_format($totalExpense, 2) }}</div>
                     </div>
-                    <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
-                        <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-600">Total Receive</div>
-                        <div class="text-lg font-bold text-emerald-700 mt-1">৳ {{ number_format($totalReceive, 2) }}</div>
+                    <div class="rounded-lg border border-emerald-200 bg-emerald-50/80 p-3">
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-600">Total Receive</div>
+                        <div class="text-base font-bold text-emerald-700 mt-0.5">৳ {{ number_format($totalReceive, 2) }}</div>
                     </div>
-                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Period Net</div>
-                        <div class="text-lg font-bold {{ $netBalance >= 0 ? 'text-emerald-700' : 'text-rose-700' }} mt-1">
+                    <div class="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-600">Period Net</div>
+                        <div class="text-base font-bold {{ $netBalance >= 0 ? 'text-emerald-700' : 'text-rose-700' }} mt-0.5">
                             ৳ {{ number_format($netBalance, 2) }}
                         </div>
                     </div>
                     @if ($openingBalance !== null)
-                        <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4">
-                            <div class="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">Closing Balance</div>
-                            <div class="text-lg font-bold {{ $closingBalance >= 0 ? 'text-emerald-700' : 'text-rose-700' }} mt-1">
+                        <div class="rounded-lg border border-indigo-200 bg-indigo-50/80 p-3">
+                            <div class="text-[10px] font-semibold uppercase tracking-wider text-indigo-700">Closing Balance</div>
+                            <div class="text-base font-bold {{ $closingBalance >= 0 ? 'text-emerald-700' : 'text-rose-700' }} mt-0.5">
                                 ৳ {{ number_format($closingBalance, 2) }}
                             </div>
                         </div>
@@ -185,25 +189,25 @@
                     </thead>
                     <tbody class="divide-y divide-slate-200">
                         @foreach ($transactions as $index => $transaction)
-                            <tr class="{{ $loop->even ? 'bg-slate-50/70' : 'bg-white' }}">
-                                <td class="py-2.5 px-3 text-slate-500 align-top text-xs">{{ $index + 1 }}</td>
-                                <td class="py-2.5 px-3 whitespace-nowrap text-slate-700 align-top text-xs">
+                            <tr class="{{ $loop->even ? 'bg-indigo-50/25' : 'bg-white' }}">
+                                <td class="py-1.5 px-2.5 text-slate-500 align-top text-[11px]">{{ $index + 1 }}</td>
+                                <td class="py-1.5 px-2.5 whitespace-nowrap text-slate-700 align-top text-[11px]">
                                     {{ $transaction->transaction_date ? $transaction->transaction_date->format('d M, Y') : '—' }}
                                 </td>
-                                <td class="py-2.5 px-3 whitespace-nowrap align-top">
+                                <td class="py-1.5 px-2.5 whitespace-nowrap align-top">
                                     @if ($transaction->type === 'expense')
-                                        <span class="inline-block rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">Expense</span>
+                                        <span class="inline-block rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700">Expense</span>
                                     @else
-                                        <span class="inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">Receive</span>
+                                        <span class="inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Receive</span>
                                     @endif
                                 </td>
-                                <td class="py-2.5 px-3 align-top">
-                                    <div class="font-semibold text-slate-800 text-xs">{{ $transaction->category ?: 'Uncategorized' }}</div>
+                                <td class="py-1.5 px-2.5 align-top">
+                                    <div class="font-semibold text-slate-800 text-[11px]">{{ $transaction->category ?: 'Uncategorized' }}</div>
                                     @if ($transaction->note)
-                                        <div class="text-[11px] text-slate-500 mt-0.5">{{ $transaction->note }}</div>
+                                        <div class="text-[10px] text-slate-500 leading-tight mt-0.5">{{ $transaction->note }}</div>
                                     @endif
                                 </td>
-                                <td class="py-2.5 px-3 whitespace-nowrap text-right font-bold align-top {{ $transaction->type === 'expense' ? 'text-rose-700' : 'text-emerald-700' }}">
+                                <td class="py-1.5 px-2.5 whitespace-nowrap text-right font-bold align-top text-xs {{ $transaction->type === 'expense' ? 'text-rose-700' : 'text-emerald-700' }}">
                                     {{ number_format($transaction->amount, 2) }}
                                 </td>
                             </tr>
@@ -242,11 +246,12 @@
             btn.textContent = 'Generating PDF...';
 
             const opt = {
-                margin: [8, 8, 8, 8],
+                margin: [6, 6, 6, 6],
                 filename: @json(\Illuminate\Support\Str::slug($account->name) . '-ledger-report.pdf'),
                 image: { type: 'jpeg', quality: 0.98 },
                 html2canvas: { scale: 2, useCORS: true },
-                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
             };
 
             html2pdf().set(opt).from(element).save().then(() => {
