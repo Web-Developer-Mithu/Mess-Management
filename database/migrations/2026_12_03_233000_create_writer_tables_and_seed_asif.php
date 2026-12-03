@@ -5,6 +5,7 @@ use App\Models\WriterPost;
 use App\Models\WriterProfile;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 
@@ -12,6 +13,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE users MODIFY COLUMN role VARCHAR(50) NOT NULL DEFAULT 'member'");
+        }
+
         if (!Schema::hasTable('writer_profiles')) {
             Schema::create('writer_profiles', function (Blueprint $table) {
                 $table->id();
