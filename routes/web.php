@@ -154,5 +154,7 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::put('/superadmin/other-transactions/{account}', [\App\Http\Controllers\OtherPartyTransactionController::class, 'update'])->name('superadmin.other-transactions.update');
     Route::delete('/superadmin/other-transactions/{account}', [\App\Http\Controllers\OtherPartyTransactionController::class, 'destroy'])->name('superadmin.other-transactions.destroy');
     Route::post('/superadmin/other-transactions/{account}/transactions', [\App\Http\Controllers\OtherPartyTransactionController::class, 'storeTransaction'])->name('superadmin.other-transactions.transactions.store');
+    Route::put('/superadmin/other-transactions/{account}/transactions/{transaction}', [\App\Http\Controllers\OtherPartyTransactionController::class, 'updateTransaction'])->name('superadmin.other-transactions.transactions.update');
     Route::delete('/superadmin/other-transactions/{account}/transactions/{transaction}', [\App\Http\Controllers\OtherPartyTransactionController::class, 'destroyTransaction'])->name('superadmin.other-transactions.transactions.destroy');
+    Route::get('/superadmin/other-transactions/{account}/pdf', [\App\Http\Controllers\OtherPartyTransactionController::class, 'pdfReport'])->name('superadmin.other-transactions.pdf');
 });

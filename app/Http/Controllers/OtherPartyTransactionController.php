@@ -146,6 +146,44 @@ class OtherPartyTransactionController extends Controller
             ->with('success', 'লেনদেন সফলভাবে যোগ করা হয়েছে।');
     }
 
+    public function updateTransaction(Request $request, OtherPartyAccount $account, OtherPartyTransaction $transaction): RedirectResponse
+    {
+        abort_unless($transaction->other_party_account_id === $account->id, 404);
+
+        $validated = $request->validate([
+            'type' => ['required', 'in:' . OtherPartyTransaction::TYPE_EXPENSE . ',' . OtherPartyTransaction::TYPE_RECEIVE],
+            'amount' => ['required', 'numeric', 'min:0.01'],
+            'transaction_date' => ['nullable', 'date'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $transaction->update($validated);
+
+        return redirect()
+            ->route('superadmin.other-transactions.show', $account)
+            ->with('success', 'লেনদেন সফলভাবে আপডেট করা হয়েছে।');
+    }
+
+    public function pdfReport(OtherPartyAccount $account): View
+    {
+        $transactions = $account->transactions()
+            ->orderByDesc('transaction_date')
+            ->orderByDesc('id')
+            ->get();
+
+        $totalExpense = $transactions->where('type', OtherPartyTransaction::TYPE_EXPENSE)->sum('amount');
+        $totalReceive = $transactions->where('type', OtherPartyTransaction::TYPE_RECEIVE)->sum('amount');
+        $netBalance = $totalReceive - $totalExpense;
+
+        return view('superadmin.other-transactions.pdf', compact(
+            'account',
+            'transactions',
+            'totalExpense',
+            'totalReceive',
+            'netBalance'
+        ));
+    }
+
     public function destroyTransaction(OtherPartyAccount $account, OtherPartyTransaction $transaction): RedirectResponse
     {
         abort_unless($transaction->other_party_account_id === $account->id, 404);

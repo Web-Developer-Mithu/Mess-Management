@@ -5,59 +5,65 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mithu's Transaction With Others — Super Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        body { font-family: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif; }
+    </style>
 </head>
 
-<body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
+<body class="min-h-screen bg-slate-50 text-slate-800 antialiased">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
         <!-- Header -->
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
             <div>
                 <a href="{{ route('superadmin.dashboard') }}"
-                    class="inline-flex items-center gap-2 text-sm font-semibold text-indigo-300 hover:text-white mb-2">
+                    class="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-800 mb-2">
                     ← Super Admin ড্যাশবোর্ডে ফিরুন
                 </a>
-                <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
                     Mithu's Transaction With Others
                 </h1>
-                <p class="text-sm text-slate-400 mt-1">
+                <p class="text-sm text-slate-500 mt-1">
                     প্রতিষ্ঠান বা ব্যক্তির নামে হিসাব খুলুন এবং নিয়মিত খরচ ও রিসিভ আপডেট করুন।
                 </p>
             </div>
             <a href="{{ route('superadmin.other-transactions.create') }}"
-                class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400 transition">
+                class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition">
                 + নতুন হিসাব খুলুন
             </a>
         </div>
 
         @if (session('success'))
-            <div class="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm font-semibold text-emerald-300">
+            <div class="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
                 {{ session('success') }}
             </div>
         @endif
 
         <!-- Summary Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-            <div class="rounded-2xl border border-white/10 bg-white/5 p-5">
-                <div class="text-xs font-bold uppercase tracking-wider text-slate-400">মোট হিসাব</div>
-                <div class="mt-2 text-2xl font-black text-white">{{ $accounts->count() }} টি</div>
+            <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">মোট হিসাব</div>
+                <div class="mt-2 text-2xl font-bold text-slate-900">{{ $accounts->count() }} টি</div>
             </div>
-            <div class="rounded-2xl border border-rose-500/20 bg-rose-500/10 p-5">
-                <div class="text-xs font-bold uppercase tracking-wider text-rose-300">মোট খরচ (Expense)</div>
-                <div class="mt-2 text-2xl font-black text-rose-200">৳ {{ number_format($overallExpense, 2) }}</div>
+            <div class="rounded-xl border border-rose-200 bg-white p-5 shadow-sm">
+                <div class="text-xs font-semibold uppercase tracking-wider text-rose-600">মোট খরচ (Expense)</div>
+                <div class="mt-2 text-2xl font-bold text-rose-700">৳ {{ number_format($overallExpense, 2) }}</div>
             </div>
-            <div class="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-5">
-                <div class="text-xs font-bold uppercase tracking-wider text-emerald-300">মোট রিসিভ (Receive)</div>
-                <div class="mt-2 text-2xl font-black text-emerald-200">৳ {{ number_format($overallReceive, 2) }}</div>
+            <div class="rounded-xl border border-emerald-200 bg-white p-5 shadow-sm">
+                <div class="text-xs font-semibold uppercase tracking-wider text-emerald-600">মোট রিসিভ (Receive)</div>
+                <div class="mt-2 text-2xl font-bold text-emerald-700">৳ {{ number_format($overallReceive, 2) }}</div>
             </div>
         </div>
 
         <!-- Accounts List -->
         @if ($accounts->isEmpty())
-            <div class="rounded-2xl border border-dashed border-white/15 bg-white/5 p-12 text-center">
-                <p class="text-slate-400 text-sm mb-4">এখনো কোনো প্রতিষ্ঠান বা ব্যক্তির হিসাব খোলা হয়নি।</p>
+            <div class="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center shadow-sm">
+                <p class="text-slate-500 text-sm mb-4">এখনো কোনো প্রতিষ্ঠান বা ব্যক্তির হিসাব খোলা হয়নি।</p>
                 <a href="{{ route('superadmin.other-transactions.create') }}"
-                    class="inline-flex items-center gap-2 rounded-xl bg-indigo-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-400">
+                    class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">
                     + প্রথম হিসাব খুলুন
                 </a>
             </div>
@@ -69,40 +75,40 @@
                         $receive = (float) ($account->total_receive ?? 0);
                         $balance = $receive - $expense;
                     @endphp
-                    <div class="rounded-2xl border border-white/10 bg-white/5 p-5 flex flex-col justify-between hover:border-indigo-400/40 transition">
+                    <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col justify-between hover:border-indigo-300 transition">
                         <div>
                             <div class="flex items-start gap-4">
                                 @if ($account->logo_path)
                                     <img src="{{ asset('storage/' . $account->logo_path) }}" alt="{{ $account->name }}"
-                                        class="w-14 h-14 rounded-xl object-cover border border-white/15 shrink-0">
+                                        class="w-14 h-14 rounded-lg object-cover border border-slate-200 shrink-0">
                                 @else
-                                    <div class="w-14 h-14 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-xl font-black text-indigo-300 shrink-0">
+                                    <div class="w-14 h-14 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-xl font-bold text-indigo-600 shrink-0">
                                         {{ mb_substr($account->name, 0, 1) }}
                                     </div>
                                 @endif
                                 <div class="min-w-0 flex-1">
-                                    <span class="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide {{ $account->type === 'organization' ? 'bg-sky-500/20 text-sky-300' : 'bg-amber-500/20 text-amber-300' }}">
+                                    <span class="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $account->type === 'organization' ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-amber-50 text-amber-700 border border-amber-200' }}">
                                         {{ $account->type === 'organization' ? 'প্রতিষ্ঠান' : 'ব্যক্তি' }}
                                     </span>
-                                    <h2 class="mt-1 text-lg font-bold text-white truncate">{{ $account->name }}</h2>
+                                    <h2 class="mt-1 text-lg font-bold text-slate-900 truncate">{{ $account->name }}</h2>
                                     @if ($account->address)
-                                        <p class="text-xs text-slate-400 line-clamp-2 mt-0.5">{{ $account->address }}</p>
+                                        <p class="text-xs text-slate-500 line-clamp-2 mt-0.5">{{ $account->address }}</p>
                                     @endif
                                 </div>
                             </div>
 
-                            <div class="mt-5 grid grid-cols-3 gap-2 rounded-xl bg-black/30 p-3 text-center">
+                            <div class="mt-5 grid grid-cols-3 gap-2 rounded-lg bg-slate-50 border border-slate-100 p-3 text-center">
                                 <div>
-                                    <div class="text-[11px] text-rose-300 font-semibold">খরচ</div>
-                                    <div class="text-xs font-bold text-white mt-0.5">৳{{ number_format($expense, 0) }}</div>
+                                    <div class="text-[11px] text-rose-600 font-medium">খরচ</div>
+                                    <div class="text-xs font-bold text-slate-900 mt-0.5">৳{{ number_format($expense, 0) }}</div>
                                 </div>
                                 <div>
-                                    <div class="text-[11px] text-emerald-300 font-semibold">রিসিভ</div>
-                                    <div class="text-xs font-bold text-white mt-0.5">৳{{ number_format($receive, 0) }}</div>
+                                    <div class="text-[11px] text-emerald-600 font-medium">রিসিভ</div>
+                                    <div class="text-xs font-bold text-slate-900 mt-0.5">৳{{ number_format($receive, 0) }}</div>
                                 </div>
                                 <div>
-                                    <div class="text-[11px] text-slate-300 font-semibold">ব্যালেন্স</div>
-                                    <div class="text-xs font-bold mt-0.5 {{ $balance >= 0 ? 'text-emerald-300' : 'text-rose-300' }}">
+                                    <div class="text-[11px] text-slate-500 font-medium">ব্যালেন্স</div>
+                                    <div class="text-xs font-bold mt-0.5 {{ $balance >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
                                         ৳{{ number_format($balance, 0) }}
                                     </div>
                                 </div>
@@ -111,11 +117,11 @@
 
                         <div class="mt-4 flex items-center gap-2">
                             <a href="{{ route('superadmin.other-transactions.show', $account) }}"
-                                class="flex-1 text-center rounded-xl bg-indigo-500/20 border border-indigo-400/30 px-3 py-2 text-xs font-bold text-indigo-200 hover:bg-indigo-500 hover:text-white transition">
+                                class="flex-1 text-center rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition">
                                 লেনদেন দেখুন / আপডেট করুন
                             </a>
                             <a href="{{ route('superadmin.other-transactions.edit', $account) }}"
-                                class="rounded-xl bg-white/10 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-white/20 transition">
+                                class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
                                 এডিট
                             </a>
                         </div>
@@ -127,4 +133,3 @@
 </body>
 
 </html>
-

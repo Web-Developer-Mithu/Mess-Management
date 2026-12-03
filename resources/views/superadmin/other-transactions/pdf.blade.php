@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="bn">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF রিপোর্ট — {{ $account->name }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #ffffff !important; }
+            .print-container { box-shadow: none !important; border: none !important; padding: 0 !important; }
+        }
+    </style>
+</head>
+
+<body class="bg-slate-100 text-slate-900 antialiased py-8 px-4">
+    <div class="max-w-4xl mx-auto">
+        <div class="no-print flex items-center justify-between mb-4">
+            <a href="{{ route('superadmin.other-transactions.show', $account) }}"
+                class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">
+                ← হিসাবে ফিরুন
+            </a>
+            <button onclick="window.print()"
+                class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition">
+                🖨️ Print / Save as PDF
+            </button>
+        </div>
+
+        <div class="print-container rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
+            <!-- Report Header -->
+            <div class="flex items-start justify-between border-b border-slate-200 pb-6 mb-6">
+                <div class="flex items-center gap-4">
+                    @if ($account->logo_path)
+                        <img src="{{ asset('storage/' . $account->logo_path) }}" alt="{{ $account->name }}"
+                            class="w-16 h-16 rounded-lg object-cover border border-slate-200">
+                    @endif
+                    <div>
+                        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                            {{ $account->type === 'organization' ? 'প্রতিষ্ঠান' : 'ব্যক্তি' }} — লেনদেন রিপোর্ট
+                        </div>
+                        <h1 class="text-2xl font-bold text-slate-900 mt-0.5">{{ $account->name }}</h1>
+                        @if ($account->address)
+                            <p class="text-sm text-slate-600 mt-0.5">{{ $account->address }}</p>
+                        @endif
+                    </div>
+                </div>
+                <div class="text-right text-xs text-slate-500">
+                    <div>রিপোর্ট তৈরির তারিখ:</div>
+                    <div class="font-semibold text-slate-800 mt-0.5">{{ now()->format('d M, Y') }}</div>
+                </div>
+            </div>
+
+            <!-- Summary -->
+            <div class="grid grid-cols-3 gap-4 mb-6">
+                <div class="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                    <div class="text-xs font-semibold text-slate-500">মোট খরচ (Expense)</div>
+                    <div class="text-lg font-bold text-rose-700 mt-1">৳ {{ number_format($totalExpense, 2) }}</div>
+                </div>
+                <div class="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                    <div class="text-xs font-semibold text-slate-500">মোট রিসিভ (Receive)</div>
+                    <div class="text-lg font-bold text-emerald-700 mt-1">৳ {{ number_format($totalReceive, 2) }}</div>
+                </div>
+                <div class="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                    <div class="text-xs font-semibold text-slate-500">নিট ব্যালেন্স</div>
+                    <div class="text-lg font-bold {{ $netBalance >= 0 ? 'text-emerald-700' : 'text-rose-700' }} mt-1">
+                        ৳ {{ number_format($netBalance, 2) }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <table class="w-full text-left text-sm border-collapse">
+                <thead>
+                    <tr class="border-b-2 border-slate-300 text-xs font-semibold uppercase text-slate-600">
+                        <th class="py-2.5 pr-3">#</th>
+                        <th class="py-2.5 px-3">তারিখ</th>
+                        <th class="py-2.5 px-3">ধরন</th>
+                        <th class="py-2.5 px-3">বিবরণ</th>
+                        <th class="py-2.5 pl-3 text-right">পরিমাণ (৳)</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                    @foreach ($transactions as $index => $transaction)
+                        <tr>
+                            <td class="py-2.5 pr-3 text-slate-500">{{ $index + 1 }}</td>
+                            <td class="py-2.5 px-3 whitespace-nowrap text-slate-700">
+                                {{ $transaction->transaction_date ? $transaction->transaction_date->format('d M, Y') : '—' }}
+                            </td>
+                            <td class="py-2.5 px-3 whitespace-nowrap font-medium {{ $transaction->type === 'expense' ? 'text-rose-700' : 'text-emerald-700' }}">
+                                {{ $transaction->type === 'expense' ? 'খরচ' : 'রিসিভ' }}
+                            </td>
+                            <td class="py-2.5 px-3 text-slate-800">{{ $transaction->note ?: '—' }}</td>
+                            <td class="py-2.5 pl-3 whitespace-nowrap text-right font-semibold {{ $transaction->type === 'expense' ? 'text-rose-700' : 'text-emerald-700' }}">
+                                {{ number_format($transaction->amount, 2) }}
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+
+</html>
