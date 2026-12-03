@@ -14,9 +14,13 @@
 
 <body class="bg-slate-50 text-slate-800 antialiased selection:bg-indigo-500 selection:text-white">
     <div class="flex h-screen overflow-hidden bg-slate-50">
+        <!-- Mobile Drawer Backdrop -->
+        <div id="mobileSidebarBackdrop" onclick="toggleMobileSidebar(false)"
+            class="fixed inset-0 z-30 bg-slate-900/60 backdrop-blur-xs hidden lg:hidden"></div>
+
         <!-- Sidebar -->
-        <aside
-            class="w-72 shrink-0 bg-slate-900 text-slate-200 flex flex-col transition-all duration-300 relative z-20 shadow-2xl">
+        <aside id="superAdminSidebar"
+            class="fixed inset-y-0 left-0 z-40 w-72 shrink-0 bg-slate-900 text-slate-200 flex flex-col transition-transform duration-300 -translate-x-full lg:static lg:translate-x-0 lg:z-20 shadow-2xl">
             <div
                 class="absolute inset-0 bg-gradient-to-b from-slate-900 via-slate-900 to-indigo-950/20 pointer-events-none">
             </div>
@@ -129,7 +133,22 @@
         </aside>
 
         <!-- Main Content -->
-        <div class="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-100 relative">
+        <div class="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-100 relative pb-16 lg:pb-0">
+            <!-- Mobile App Top Bar -->
+            <header class="lg:hidden sticky top-0 z-20 flex items-center justify-between bg-white border-b border-slate-200 px-4 py-3 shadow-xs">
+                <button type="button" onclick="toggleMobileSidebar(true)"
+                    class="inline-flex items-center justify-center rounded-xl bg-slate-100 p-2 text-slate-700 hover:bg-slate-200"
+                    aria-label="Open Menu">
+                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </button>
+                <div class="font-bold text-slate-900 text-sm truncate px-2">{{ $brandName }}</div>
+                <a href="{{ route('superadmin.other-transactions.index') }}"
+                    class="inline-flex items-center gap-1 rounded-xl bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700">
+                    💳 হিসাব
+                </a>
+            </header>
             <header
                 class="min-h-20 flex-shrink-0 bg-white/80 backdrop-blur-xl border-b border-slate-200/60 px-4 py-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-10 shadow-sm shadow-slate-200/50">
                 <h2 class="text-lg sm:text-xl font-bold text-slate-800">System Overview</h2>
@@ -381,6 +400,55 @@
             </main>
         </div>
     </div>
+
+    <!-- Mobile App Bottom Navigation -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 flex items-center justify-around shadow-lg">
+        <a href="{{ route('superadmin.dashboard') }}"
+            class="flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-indigo-600 font-semibold text-[11px]">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+            </svg>
+            <span>Messes</span>
+        </a>
+        <a href="{{ route('superadmin.other-transactions.index') }}"
+            class="flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-slate-600 hover:text-indigo-600 font-semibold text-[11px]">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+            <span>Transactions</span>
+        </a>
+        <a href="{{ route('superadmin.activity.logs') }}"
+            class="flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-slate-600 hover:text-indigo-600 font-semibold text-[11px]">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Activity</span>
+        </a>
+        <button type="button" onclick="toggleMobileSidebar(true)"
+            class="flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-slate-600 hover:text-indigo-600 font-semibold text-[11px]">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span>Menu</span>
+        </button>
+    </nav>
+
+    <script>
+        function toggleMobileSidebar(open) {
+            const sidebar = document.getElementById('superAdminSidebar');
+            const backdrop = document.getElementById('mobileSidebarBackdrop');
+            if (open) {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+    </script>
 </body>
 
 </html>
