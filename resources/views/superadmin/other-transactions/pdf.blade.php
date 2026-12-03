@@ -107,21 +107,37 @@
 
             <div class="p-8">
                 <!-- Colorful Summary Cards -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-7">
+                <div class="grid grid-cols-1 sm:grid-cols-{{ $openingBalance !== null ? '5' : '3' }} gap-3 mb-7">
+                    @if ($openingBalance !== null)
+                        <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-amber-700">Prev. Closing</div>
+                            <div class="text-lg font-bold {{ $openingBalance >= 0 ? 'text-emerald-700' : 'text-rose-700' }} mt-1">
+                                ৳ {{ number_format($openingBalance, 2) }}
+                            </div>
+                        </div>
+                    @endif
                     <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-4">
-                        <div class="text-xs font-semibold uppercase tracking-wider text-rose-600">Total Expense</div>
-                        <div class="text-xl font-bold text-rose-700 mt-1">৳ {{ number_format($totalExpense, 2) }}</div>
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-rose-600">Total Expense</div>
+                        <div class="text-lg font-bold text-rose-700 mt-1">৳ {{ number_format($totalExpense, 2) }}</div>
                     </div>
                     <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
-                        <div class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Total Receive</div>
-                        <div class="text-xl font-bold text-emerald-700 mt-1">৳ {{ number_format($totalReceive, 2) }}</div>
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-600">Total Receive</div>
+                        <div class="text-lg font-bold text-emerald-700 mt-1">৳ {{ number_format($totalReceive, 2) }}</div>
                     </div>
-                    <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4">
-                        <div class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Net Balance</div>
-                        <div class="text-xl font-bold {{ $netBalance >= 0 ? 'text-emerald-700' : 'text-rose-700' }} mt-1">
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Period Net</div>
+                        <div class="text-lg font-bold {{ $netBalance >= 0 ? 'text-emerald-700' : 'text-rose-700' }} mt-1">
                             ৳ {{ number_format($netBalance, 2) }}
                         </div>
                     </div>
+                    @if ($openingBalance !== null)
+                        <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4">
+                            <div class="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">Closing Balance</div>
+                            <div class="text-lg font-bold {{ $closingBalance >= 0 ? 'text-emerald-700' : 'text-rose-700' }} mt-1">
+                                ৳ {{ number_format($closingBalance, 2) }}
+                            </div>
+                        </div>
+                    @endif
                 </div>
 
                 <!-- Category Summary -->

@@ -308,6 +308,39 @@ class OtherPartyTransactionController extends Controller
         $totalReceive = $transactions->where('type', OtherPartyTransaction::TYPE_RECEIVE)->sum('amount');
         $netBalance = $totalReceive - $totalExpense;
 
+        $periodStartDate = null;
+        if ($fromDate !== '') {
+            $periodStartDate = $fromDate;
+        } elseif ($month !== '' && preg_match('/^\d{4}-\d{2}$/', $month)) {
+            $periodStartDate = $month . '-01';
+        }
+
+        $openingBalance = null;
+        $closingBalance = $netBalance;
+
+        if ($periodStartDate !== null) {
+            $prevQuery = $account->transactions()
+                ->whereNotNull('transaction_date')
+                ->whereDate('transaction_date', '<', $periodStartDate);
+
+            if ($maxTransactionId !== null) {
+                $prevQuery->where('id', '<=', $maxTransactionId);
+            }
+
+            if ($category !== '') {
+                if ($category === '__uncategorized__') {
+                    $prevQuery->where(fn ($q) => $q->whereNull('category')->orWhere('category', ''));
+                } else {
+                    $prevQuery->where('category', $category);
+                }
+            }
+
+            $prevReceive = (float) (clone $prevQuery)->where('type', OtherPartyTransaction::TYPE_RECEIVE)->sum('amount');
+            $prevExpense = (float) (clone $prevQuery)->where('type', OtherPartyTransaction::TYPE_EXPENSE)->sum('amount');
+            $openingBalance = $prevReceive - $prevExpense;
+            $closingBalance = $openingBalance + $netBalance;
+        }
+
         $categorySummary = $transactions
             ->groupBy(fn ($t) => $t->category ?: 'Uncategorized')
             ->map(function ($items, $catName) {
@@ -340,6 +373,9 @@ class OtherPartyTransactionController extends Controller
             'totalExpense' => $totalExpense,
             'totalReceive' => $totalReceive,
             'netBalance' => $netBalance,
+            'openingBalance' => $openingBalance,
+            'closingBalance' => $closingBalance,
+            'periodStartDate' => $periodStartDate,
             'categorySummary' => $categorySummary,
             'availableCategories' => $availableCategories,
             'categories' => $categories,

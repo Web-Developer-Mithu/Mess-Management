@@ -100,7 +100,15 @@
         </div>
 
         <!-- Summary -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-{{ $openingBalance !== null ? '5' : '3' }} gap-4 mb-6">
+            @if ($openingBalance !== null)
+                <div class="rounded-xl border border-amber-200 bg-amber-50/50 p-5 shadow-sm">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-amber-700">Previous Closing Balance</div>
+                    <div class="mt-2 text-2xl font-bold {{ $openingBalance >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
+                        ৳ {{ number_format($openingBalance, 2) }}
+                    </div>
+                </div>
+            @endif
             <div class="rounded-xl border border-rose-200 bg-white p-5 shadow-sm">
                 <div class="text-xs font-semibold uppercase tracking-wider text-rose-600">Total Expense</div>
                 <div class="mt-2 text-2xl font-bold text-rose-700">৳ {{ number_format($totalExpense, 2) }}</div>
@@ -110,11 +118,19 @@
                 <div class="mt-2 text-2xl font-bold text-emerald-700">৳ {{ number_format($totalReceive, 2) }}</div>
             </div>
             <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Net Balance (Receive - Expense)</div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Period Net</div>
                 <div class="mt-2 text-2xl font-bold {{ $netBalance >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
                     ৳ {{ number_format($netBalance, 2) }}
                 </div>
             </div>
+            @if ($openingBalance !== null)
+                <div class="rounded-xl border border-indigo-200 bg-indigo-50/50 p-5 shadow-sm">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-indigo-700">Closing Balance</div>
+                    <div class="mt-2 text-2xl font-bold {{ $closingBalance >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
+                        ৳ {{ number_format($closingBalance, 2) }}
+                    </div>
+                </div>
+            @endif
         </div>
 
         <!-- Manage Categories -->
