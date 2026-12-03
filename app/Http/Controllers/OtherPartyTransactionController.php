@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\OtherPartyAccount;
+use App\Models\OtherPartyCategory;
 use App\Models\OtherPartyTransaction;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
@@ -172,6 +173,24 @@ class OtherPartyTransactionController extends Controller
             ->with('success', 'Transaction deleted successfully.');
     }
 
+    public function storeCategory(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100', 'unique:other_party_categories,name'],
+        ]);
+
+        OtherPartyCategory::create(['name' => trim($validated['name'])]);
+
+        return back()->with('success', 'Category created successfully.');
+    }
+
+    public function destroyCategory(OtherPartyCategory $category): RedirectResponse
+    {
+        $category->delete();
+
+        return back()->with('success', 'Category deleted successfully.');
+    }
+
     private function buildLedgerData(Request $request, OtherPartyAccount $account): array
     {
         $category = trim((string) $request->query('category', ''));
@@ -235,16 +254,7 @@ class OtherPartyTransactionController extends Controller
             ->orderBy('category')
             ->pluck('category');
 
-        $presetCategories = collect([
-            'Food & Refreshment',
-            'Office Supplies',
-            'Transport',
-            'Printing & Stationery',
-            'Utility & Bills',
-            'Salary & Payment',
-            'Software & Domain',
-            'Other',
-        ])->merge($availableCategories)->unique()->values();
+        $categories = OtherPartyCategory::orderBy('name')->get();
 
         return [
             'account' => $account,
@@ -254,7 +264,7 @@ class OtherPartyTransactionController extends Controller
             'netBalance' => $netBalance,
             'categorySummary' => $categorySummary,
             'availableCategories' => $availableCategories,
-            'presetCategories' => $presetCategories,
+            'categories' => $categories,
             'filters' => [
                 'category' => $category,
                 'month' => $month,

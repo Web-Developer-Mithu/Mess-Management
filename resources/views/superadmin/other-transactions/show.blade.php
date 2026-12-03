@@ -98,6 +98,40 @@
             </div>
         </div>
 
+        <!-- Manage Categories -->
+        <div class="rounded-xl border border-slate-200 bg-white p-5 mb-6 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900">Categories</h2>
+                    <p class="text-xs text-slate-500">Create categories first, then select them when adding or editing transactions.</p>
+                </div>
+                <form method="POST" action="{{ route('superadmin.other-transactions.categories.store') }}" class="flex items-center gap-2">
+                    @csrf
+                    <input type="text" name="name" required placeholder="New category name..."
+                        class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
+                    <button type="submit"
+                        class="rounded-lg bg-slate-800 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-900 transition whitespace-nowrap">
+                        + Create Category
+                    </button>
+                </form>
+            </div>
+            @if ($categories->isNotEmpty())
+                <div class="mt-4 flex flex-wrap gap-2">
+                    @foreach ($categories as $cat)
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700">
+                            {{ $cat->name }}
+                            <form method="POST" action="{{ route('superadmin.other-transactions.categories.destroy', $cat) }}"
+                                onsubmit="return confirm('Delete category {{ $cat->name }}?')" class="inline">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="text-slate-400 hover:text-rose-600 font-bold leading-none">&times;</button>
+                            </form>
+                        </span>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+
         <!-- Add Transaction Form -->
         <div class="rounded-xl border border-slate-200 bg-white p-6 mb-6 shadow-sm">
             <h2 class="text-base font-bold text-slate-900 mb-4">Add New Transaction</h2>
@@ -116,14 +150,13 @@
 
                 <div>
                     <label for="category" class="block text-xs font-semibold text-slate-700 mb-1.5">Category</label>
-                    <input type="text" id="category" name="category" list="category-presets" value="{{ old('category') }}"
-                        placeholder="e.g. Transport"
+                    <select id="category" name="category"
                         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
-                    <datalist id="category-presets">
-                        @foreach ($presetCategories as $cat)
-                            <option value="{{ $cat }}">
+                        <option value="">-- Select Category --</option>
+                        @foreach ($categories as $cat)
+                            <option value="{{ $cat->name }}" {{ old('category') === $cat->name ? 'selected' : '' }}>{{ $cat->name }}</option>
                         @endforeach
-                    </datalist>
+                    </select>
                 </div>
 
                 <div>
@@ -344,9 +377,13 @@
 
                 <div>
                     <label for="edit_category" class="block text-xs font-semibold text-slate-700 mb-1.5">Category</label>
-                    <input type="text" id="edit_category" name="category" list="category-presets"
-                        placeholder="e.g. Transport"
+                    <select id="edit_category" name="category"
                         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
+                        <option value="">-- Select Category --</option>
+                        @foreach ($categories as $cat)
+                            <option value="{{ $cat->name }}">{{ $cat->name }}</option>
+                        @endforeach
+                    </select>
                 </div>
 
                 <div>
