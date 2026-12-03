@@ -164,6 +164,13 @@ class OtherPartyTransactionController extends Controller
         return view('superadmin.other-transactions.pdf', $data);
     }
 
+    public function voucher(OtherPartyAccount $account, OtherPartyTransaction $transaction): View
+    {
+        abort_unless($transaction->other_party_account_id === $account->id, 404);
+
+        return view('superadmin.other-transactions.voucher', compact('account', 'transaction'));
+    }
+
     public function generateShareLink(Request $request, OtherPartyAccount $account): RedirectResponse
     {
         $validated = $request->validate([

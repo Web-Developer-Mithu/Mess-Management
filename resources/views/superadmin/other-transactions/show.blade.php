@@ -437,6 +437,10 @@
                                     </td>
                                     <td class="px-6 py-3.5 whitespace-nowrap text-right">
                                         <div class="inline-flex items-center gap-3">
+                                            <a href="{{ route('superadmin.other-transactions.voucher', [$account, $transaction]) }}" target="_blank"
+                                                class="text-xs font-semibold text-emerald-600 hover:text-emerald-800">
+                                                Voucher
+                                            </a>
                                             <button type="button"
                                                 onclick="openEditModal({{ $transaction->id }}, '{{ $transaction->type }}', {{ json_encode($transaction->category ?? '') }}, '{{ $transaction->amount }}', '{{ $transaction->transaction_date ? $transaction->transaction_date->format('Y-m-d') : '' }}', {{ json_encode($transaction->note ?? '') }})"
                                                 class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">
