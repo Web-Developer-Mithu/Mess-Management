@@ -14,6 +14,7 @@ class User extends Authenticatable
     const ROLE_SUPER_ADMIN = 'super_admin';
     const ROLE_MESS_ADMIN = 'mess_admin';
     const ROLE_MEMBER = 'member';
+    const ROLE_WRITER = 'writer';
 
     protected $fillable = [
         'name',
@@ -42,6 +43,16 @@ class User extends Authenticatable
     public function member()
     {
         return $this->belongsTo(Member::class);
+    }
+
+    public function isWriter(): bool
+    {
+        return $this->role === self::ROLE_WRITER;
+    }
+
+    public function writerProfile()
+    {
+        return $this->hasOne(WriterProfile::class);
     }
 
     public function isSuperAdmin(): bool

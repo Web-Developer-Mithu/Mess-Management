@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="bn">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ $profile->name }} — Writer Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        body { font-family: 'Nikosh', 'NikoshBAN', 'Noto Serif Bengali', 'Inter', system-ui, sans-serif; }
+    </style>
+</head>
+
+<body class="min-h-screen bg-stone-50 text-stone-800 antialiased">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-20 bg-white border-b border-stone-200 px-4 sm:px-6 py-3.5 shadow-xs">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-amber-600 text-white flex items-center justify-center font-bold">✍️</div>
+                <div>
+                    <div class="text-sm font-bold text-stone-900">{{ $profile->name }}</div>
+                    <div class="text-[11px] text-stone-500">Writer Portal</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="{{ route('writer.public', $profile->slug) }}" target="_blank"
+                    class="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition">
+                    🌐 আমার ওয়েবসাইট দেখুন ↗
+                </a>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit"
+                        class="rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100">
+                        লগআউট
+                    </button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+        @if (session('success'))
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+                <ul class="list-disc list-inside space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <!-- Publish New Writing -->
+        <div class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
+            <h2 class="text-lg font-bold text-stone-900 mb-4">নতুন লেখা পাবলিশ করুন</h2>
+            <form method="POST" action="{{ route('writer.posts.store') }}" class="space-y-4">
+                @csrf
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-700 mb-1">ধরন *</label>
+                        <select name="type" required class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm">
+                            <option value="poem">কবিতা (Poem)</option>
+                            <option value="story">ছোট গল্প (Story)</option>
+                            <option value="article">প্রবন্ধ (Article)</option>
+                            <option value="book">বই (Book)</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-stone-700 mb-1">শিরোনাম (Title) *</label>
+                        <input type="text" name="title" required placeholder="লেখার শিরোনাম..."
+                            class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-700 mb-1">ক্যাটাগরি / সাল</label>
+                        <input type="text" name="category" placeholder="যেমন: প্রেমের কবিতা"
+                            class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-stone-700 mb-1">মূল লেখা *</label>
+                    <textarea name="content" rows="5" required placeholder="আপনার কবিতা, গল্প বা প্রবন্ধ লিখুন..."
+                        class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"></textarea>
+                </div>
+                <div class="flex items-center justify-between">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-stone-700">
+                        <input type="checkbox" name="is_published" value="1" checked class="rounded text-amber-600">
+                        ওয়েবসাইটে পাবলিশ করুন
+                    </label>
+                    <button type="submit"
+                        class="rounded-lg bg-amber-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-amber-700 transition">
+                        পাবলিশ করুন
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Published Writings -->
+        <div class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
+            <h2 class="text-lg font-bold text-stone-900 mb-4">আমার লেখাসমূহ ({{ $posts->count() }})</h2>
+            <div class="space-y-4">
+                @foreach ($posts as $post)
+                    <div class="rounded-xl border border-stone-200 p-4 bg-stone-50/50">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                            <div>
+                                <span class="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 uppercase">
+                                    {{ $post->type }} {{ $post->category ? '• ' . $post->category : '' }}
+                                </span>
+                                <h3 class="text-base font-bold text-stone-900 mt-1">{{ $post->title }}</h3>
+                            </div>
+                            <form method="POST" action="{{ route('writer.posts.destroy', $post) }}"
+                                onsubmit="return confirm('এই লেখাটি মুছে ফেলতে চান?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="text-xs font-semibold text-rose-600 hover:text-rose-800">মুছুন</button>
+                            </form>
+                        </div>
+                        <p class="mt-2 text-xs text-stone-600 whitespace-pre-line line-clamp-3">{{ $post->content }}</p>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </main>
+</body>
+
+</html>

@@ -120,6 +120,15 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::get('/shared-report/{token}', [\App\Http\Controllers\OtherPartyTransactionController::class, 'viewSharedReport'])->name('other-transactions.shared');
+Route::get('/w/{slug}', [\App\Http\Controllers\WriterPortalController::class, 'publicSite'])->name('writer.public');
+
+Route::middleware(['auth', 'writer'])->group(function () {
+    Route::get('/writer', [\App\Http\Controllers\WriterPortalController::class, 'dashboard'])->name('writer.dashboard');
+    Route::put('/writer/profile', [\App\Http\Controllers\WriterPortalController::class, 'updateProfile'])->name('writer.profile.update');
+    Route::post('/writer/posts', [\App\Http\Controllers\WriterPortalController::class, 'storePost'])->name('writer.posts.store');
+    Route::put('/writer/posts/{post}', [\App\Http\Controllers\WriterPortalController::class, 'updatePost'])->name('writer.posts.update');
+    Route::delete('/writer/posts/{post}', [\App\Http\Controllers\WriterPortalController::class, 'destroyPost'])->name('writer.posts.destroy');
+});
 
 Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::get('/superadmin', [\App\Http\Controllers\SuperAdminController::class, 'index'])->name('superadmin.dashboard');
@@ -163,4 +172,9 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::post('/superadmin/other-transactions/{account}/share', [\App\Http\Controllers\OtherPartyTransactionController::class, 'generateShareLink'])->name('superadmin.other-transactions.share');
     Route::post('/superadmin/other-transactions-categories', [\App\Http\Controllers\OtherPartyTransactionController::class, 'storeCategory'])->name('superadmin.other-transactions.categories.store');
     Route::delete('/superadmin/other-transactions-categories/{category}', [\App\Http\Controllers\OtherPartyTransactionController::class, 'destroyCategory'])->name('superadmin.other-transactions.categories.destroy');
+
+    // Writer Access
+    Route::get('/superadmin/writer-access', [\App\Http\Controllers\WriterPortalController::class, 'writerAccess'])->name('superadmin.writer-access.index');
+    Route::post('/superadmin/writer-access', [\App\Http\Controllers\WriterPortalController::class, 'storeWriter'])->name('superadmin.writer-access.store');
+    Route::put('/superadmin/writer-access/{user}/password', [\App\Http\Controllers\WriterPortalController::class, 'resetWriterPassword'])->name('superadmin.writer-access.password');
 });

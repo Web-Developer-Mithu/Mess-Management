@@ -70,6 +70,10 @@ class LoginController extends Controller
                 return redirect()->intended(route('superadmin.dashboard'))->with('success', 'Super Admin হিসেবে স্বাগতম!');
             }
 
+            if ($user && $user->isWriter()) {
+                return redirect()->route('writer.dashboard')->with('success', 'Writer Portal-এ স্বাগতম!');
+            }
+
             if ($user?->mess && $user->mess->status !== 'active') {
                 Auth::logout();
                 $request->session()->invalidate();
