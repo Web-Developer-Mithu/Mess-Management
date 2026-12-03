@@ -204,8 +204,7 @@ class OtherPartyTransactionController extends Controller
         }
 
         $transactions = $query
-            ->orderByDesc('transaction_date')
-            ->orderByDesc('id')
+            ->orderByRaw('transaction_date IS NULL, transaction_date ASC, id ASC')
             ->get();
 
         $totalExpense = $transactions->where('type', OtherPartyTransaction::TYPE_EXPENSE)->sum('amount');
