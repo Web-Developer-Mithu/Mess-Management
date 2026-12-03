@@ -256,29 +256,52 @@
 
         <!-- Generate Time-Limited Share Link -->
         <div class="rounded-xl border border-slate-200 bg-white p-5 mb-6 shadow-sm">
-            <form method="POST" action="{{ route('superadmin.other-transactions.share', $account) }}"
-                class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <form method="POST" action="{{ route('superadmin.other-transactions.share', $account) }}" class="space-y-4">
                 @csrf
                 <input type="hidden" name="category" value="{{ $filters['category'] }}">
                 <input type="hidden" name="month" value="{{ $filters['month'] }}">
                 <input type="hidden" name="from_date" value="{{ $filters['from_date'] }}">
                 <input type="hidden" name="to_date" value="{{ $filters['to_date'] }}">
-                <div>
-                    <h2 class="text-sm font-bold text-slate-900">Share Snapshot Report Link</h2>
-                    <p class="text-xs text-slate-500">Generate a time-limited link for the current filtered report. New entries added later will remain hidden.</p>
+
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900">Share Snapshot Report Link</h2>
+                        <p class="text-xs text-slate-500">Set expiry time, view limit, download &amp; screenshot permissions. New entries added later remain hidden.</p>
+                    </div>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <select name="duration_hours"
-                        class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none">
-                        <option value="1">1 Hour</option>
-                        <option value="6">6 Hours</option>
-                        <option value="24" selected>24 Hours</option>
-                        <option value="72">3 Days</option>
-                        <option value="168">7 Days</option>
-                        <option value="720">30 Days</option>
-                    </select>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Valid For</label>
+                        <select name="duration_hours"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none">
+                            <option value="1">1 Hour</option>
+                            <option value="6">6 Hours</option>
+                            <option value="24" selected>24 Hours</option>
+                            <option value="72">3 Days</option>
+                            <option value="168">7 Days</option>
+                            <option value="720">30 Days</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Max Views (Optional)</label>
+                        <input type="number" name="max_views" min="1" max="10000" placeholder="Unlimited"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none">
+                    </div>
+
+                    <label class="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 cursor-pointer">
+                        <input type="checkbox" name="allow_download" value="1" checked class="rounded text-indigo-600">
+                        <span class="text-xs font-semibold text-slate-700">Allow Download / Print</span>
+                    </label>
+
+                    <label class="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 cursor-pointer">
+                        <input type="checkbox" name="allow_screenshot" value="1" checked class="rounded text-indigo-600">
+                        <span class="text-xs font-semibold text-slate-700">Allow Screenshot</span>
+                    </label>
+
                     <button type="submit"
-                        class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition whitespace-nowrap">
+                        class="w-full rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition whitespace-nowrap">
                         🔗 Generate Share Link
                     </button>
                 </div>

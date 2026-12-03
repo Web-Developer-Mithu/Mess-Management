@@ -168,6 +168,9 @@ class OtherPartyTransactionController extends Controller
     {
         $validated = $request->validate([
             'duration_hours' => ['required', 'integer', 'min:1', 'max:720'],
+            'max_views' => ['nullable', 'integer', 'min:1', 'max:10000'],
+            'allow_download' => ['nullable', 'boolean'],
+            'allow_screenshot' => ['nullable', 'boolean'],
             'category' => ['nullable', 'string'],
             'month' => ['nullable', 'string'],
             'from_date' => ['nullable', 'string'],
@@ -186,6 +189,10 @@ class OtherPartyTransactionController extends Controller
                 'to_date' => trim((string) ($validated['to_date'] ?? '')),
             ],
             'snapshot_max_transaction_id' => $maxId,
+            'max_views' => $validated['max_views'] ?? null,
+            'view_count' => 0,
+            'allow_download' => $request->boolean('allow_download'),
+            'allow_screenshot' => $request->boolean('allow_screenshot'),
             'expires_at' => now()->addHours((int) $validated['duration_hours']),
         ]);
 
@@ -203,6 +210,12 @@ class OtherPartyTransactionController extends Controller
             abort(410, 'This shared report link has expired.');
         }
 
+        if ($share->max_views !== null && $share->view_count >= $share->max_views) {
+            abort(410, 'This shared report link has reached its maximum view limit.');
+        }
+
+        $share->increment('view_count');
+
         $data = $this->buildLedgerData(
             $request,
             $share->account,
@@ -211,6 +224,10 @@ class OtherPartyTransactionController extends Controller
         );
         $data['isShared'] = true;
         $data['expiresAt'] = $share->expires_at;
+        $data['allowDownload'] = $share->allow_download;
+        $data['allowScreenshot'] = $share->allow_screenshot;
+        $data['maxViews'] = $share->max_views;
+        $data['viewCount'] = $share->view_count;
 
         return view('superadmin.other-transactions.pdf', $data);
     }

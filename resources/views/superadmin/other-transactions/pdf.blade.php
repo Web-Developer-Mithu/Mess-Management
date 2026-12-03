@@ -20,7 +20,17 @@
             .no-print { display: none !important; }
             body { background: #ffffff !important; padding: 0 !important; }
             .print-container { box-shadow: none !important; border: none !important; }
+            @if (!empty($isShared) && empty($allowDownload))
+                #reportContent { display: none !important; }
+            @endif
         }
+        @if (!empty($isShared) && empty($allowScreenshot))
+            .no-screenshot {
+                user-select: none;
+                -webkit-user-select: none;
+                -moz-user-select: none;
+            }
+        @endif
     </style>
 </head>
 
@@ -34,25 +44,30 @@
                     ← Back to Account
                 </a>
             @else
-                <div class="inline-flex items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-semibold text-amber-800">
-                    🔒 Shared Snapshot Report • Valid until {{ $expiresAt->format('d M, Y h:i A') }}
+                <div class="inline-flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-semibold text-amber-800">
+                    <span>🔒 Shared Snapshot • Valid until {{ $expiresAt->format('d M, Y h:i A') }}</span>
+                    @if (!empty($maxViews))
+                        <span>• Views: {{ $viewCount }} / {{ $maxViews }}</span>
+                    @endif
                 </div>
             @endif
 
-            <div class="flex items-center gap-2">
-                <button type="button" onclick="downloadPdf()" id="downloadPdfBtn"
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 transition">
-                    ⬇ Download PDF
-                </button>
-                <button type="button" onclick="window.print()"
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition">
-                    🖨️ Print
-                </button>
-            </div>
+            @if (empty($isShared) || !empty($allowDownload))
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="downloadPdf()" id="downloadPdfBtn"
+                        class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 transition">
+                        ⬇ Download PDF
+                    </button>
+                    <button type="button" onclick="window.print()"
+                        class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition">
+                        🖨️ Print
+                    </button>
+                </div>
+            @endif
         </div>
 
         <!-- Report Sheet -->
-        <div id="reportContent" class="print-container rounded-2xl border border-slate-200 bg-white shadow-lg overflow-hidden">
+        <div id="reportContent" class="print-container rounded-2xl border border-slate-200 bg-white shadow-lg overflow-hidden {{ !empty($isShared) && empty($allowScreenshot) ? 'no-screenshot' : '' }}">
             <!-- Colorful Header Banner -->
             <div class="bg-gradient-to-r from-indigo-700 via-indigo-600 to-violet-600 px-8 py-6 text-white">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -184,6 +199,26 @@
     </div>
 
     <script>
+        @if (!empty($isShared) && empty($allowScreenshot))
+            document.addEventListener('contextmenu', e => e.preventDefault());
+            document.addEventListener('keydown', e => {
+                if (
+                    e.key === 'PrintScreen' ||
+                    e.key === 'F12' ||
+                    (e.ctrlKey && ['p', 's', 'u', 'c'].includes(e.key.toLowerCase())) ||
+                    (e.ctrlKey && e.shiftKey && ['i', 'j', 's', 'c'].includes(e.key.toLowerCase()))
+                ) {
+                    e.preventDefault();
+                }
+            });
+            window.addEventListener('blur', () => {
+                document.getElementById('reportContent').style.filter = 'blur(12px)';
+            });
+            window.addEventListener('focus', () => {
+                document.getElementById('reportContent').style.filter = 'none';
+            });
+        @endif
+
         function downloadPdf() {
             const btn = document.getElementById('downloadPdfBtn');
             const element = document.getElementById('reportContent');

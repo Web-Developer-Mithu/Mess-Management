@@ -15,11 +15,17 @@ class OtherPartyReportShare extends Model
         'token',
         'filters',
         'snapshot_max_transaction_id',
+        'max_views',
+        'view_count',
+        'allow_download',
+        'allow_screenshot',
         'expires_at',
     ];
 
     protected $casts = [
         'filters' => 'array',
+        'allow_download' => 'boolean',
+        'allow_screenshot' => 'boolean',
         'expires_at' => 'datetime',
     ];
 
