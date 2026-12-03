@@ -144,4 +144,15 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::get('/superadmin/warnings', [\App\Http\Controllers\SuperAdminController::class, 'warnings'])->name('superadmin.warnings');
     Route::get('/superadmin/users/{user}/password/edit', [PasswordController::class, 'editForUser'])->name('superadmin.users.password.edit');
     Route::put('/superadmin/users/{user}/password', [PasswordController::class, 'updateForUser'])->name('superadmin.users.password.update');
+
+    // Mithu's Transaction With Others
+    Route::get('/superadmin/other-transactions', [\App\Http\Controllers\OtherPartyTransactionController::class, 'index'])->name('superadmin.other-transactions.index');
+    Route::get('/superadmin/other-transactions/create', [\App\Http\Controllers\OtherPartyTransactionController::class, 'create'])->name('superadmin.other-transactions.create');
+    Route::post('/superadmin/other-transactions', [\App\Http\Controllers\OtherPartyTransactionController::class, 'store'])->name('superadmin.other-transactions.store');
+    Route::get('/superadmin/other-transactions/{account}', [\App\Http\Controllers\OtherPartyTransactionController::class, 'show'])->name('superadmin.other-transactions.show');
+    Route::get('/superadmin/other-transactions/{account}/edit', [\App\Http\Controllers\OtherPartyTransactionController::class, 'edit'])->name('superadmin.other-transactions.edit');
+    Route::put('/superadmin/other-transactions/{account}', [\App\Http\Controllers\OtherPartyTransactionController::class, 'update'])->name('superadmin.other-transactions.update');
+    Route::delete('/superadmin/other-transactions/{account}', [\App\Http\Controllers\OtherPartyTransactionController::class, 'destroy'])->name('superadmin.other-transactions.destroy');
+    Route::post('/superadmin/other-transactions/{account}/transactions', [\App\Http\Controllers\OtherPartyTransactionController::class, 'storeTransaction'])->name('superadmin.other-transactions.transactions.store');
+    Route::delete('/superadmin/other-transactions/{account}/transactions/{transaction}', [\App\Http\Controllers\OtherPartyTransactionController::class, 'destroyTransaction'])->name('superadmin.other-transactions.transactions.destroy');
 });
