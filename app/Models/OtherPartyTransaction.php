@@ -16,6 +16,7 @@ class OtherPartyTransaction extends Model
     protected $fillable = [
         'other_party_account_id',
         'type',
+        'category',
         'amount',
         'transaction_date',
         'note',

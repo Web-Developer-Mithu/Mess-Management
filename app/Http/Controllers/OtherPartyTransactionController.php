@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\OtherPartyAccount;
 use App\Models\OtherPartyTransaction;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -53,27 +54,14 @@ class OtherPartyTransactionController extends Controller
 
         return redirect()
             ->route('superadmin.other-transactions.show', $account)
-            ->with('success', 'হিসাব সফলভাবে খোলা হয়েছে।');
+            ->with('success', 'Account created successfully.');
     }
 
-    public function show(OtherPartyAccount $account): View
+    public function show(Request $request, OtherPartyAccount $account): View
     {
-        $transactions = $account->transactions()
-            ->orderByDesc('transaction_date')
-            ->orderByDesc('id')
-            ->get();
+        $data = $this->buildLedgerData($request, $account);
 
-        $totalExpense = $transactions->where('type', OtherPartyTransaction::TYPE_EXPENSE)->sum('amount');
-        $totalReceive = $transactions->where('type', OtherPartyTransaction::TYPE_RECEIVE)->sum('amount');
-        $netBalance = $totalReceive - $totalExpense;
-
-        return view('superadmin.other-transactions.show', compact(
-            'account',
-            'transactions',
-            'totalExpense',
-            'totalReceive',
-            'netBalance'
-        ));
+        return view('superadmin.other-transactions.show', $data);
     }
 
     public function edit(OtherPartyAccount $account): View
@@ -114,7 +102,7 @@ class OtherPartyTransactionController extends Controller
 
         return redirect()
             ->route('superadmin.other-transactions.show', $account)
-            ->with('success', 'হিসাবের তথ্য সফলভাবে আপডেট করা হয়েছে।');
+            ->with('success', 'Account updated successfully.');
     }
 
     public function destroy(OtherPartyAccount $account): RedirectResponse
@@ -127,13 +115,14 @@ class OtherPartyTransactionController extends Controller
 
         return redirect()
             ->route('superadmin.other-transactions.index')
-            ->with('success', 'হিসাবটি মুছে ফেলা হয়েছে।');
+            ->with('success', 'Account deleted successfully.');
     }
 
     public function storeTransaction(Request $request, OtherPartyAccount $account): RedirectResponse
     {
         $validated = $request->validate([
             'type' => ['required', 'in:' . OtherPartyTransaction::TYPE_EXPENSE . ',' . OtherPartyTransaction::TYPE_RECEIVE],
+            'category' => ['nullable', 'string', 'max:100'],
             'amount' => ['required', 'numeric', 'min:0.01'],
             'transaction_date' => ['nullable', 'date'],
             'note' => ['nullable', 'string', 'max:500'],
@@ -143,7 +132,7 @@ class OtherPartyTransactionController extends Controller
 
         return redirect()
             ->route('superadmin.other-transactions.show', $account)
-            ->with('success', 'লেনদেন সফলভাবে যোগ করা হয়েছে।');
+            ->with('success', 'Transaction added successfully.');
     }
 
     public function updateTransaction(Request $request, OtherPartyAccount $account, OtherPartyTransaction $transaction): RedirectResponse
@@ -152,6 +141,7 @@ class OtherPartyTransactionController extends Controller
 
         $validated = $request->validate([
             'type' => ['required', 'in:' . OtherPartyTransaction::TYPE_EXPENSE . ',' . OtherPartyTransaction::TYPE_RECEIVE],
+            'category' => ['nullable', 'string', 'max:100'],
             'amount' => ['required', 'numeric', 'min:0.01'],
             'transaction_date' => ['nullable', 'date'],
             'note' => ['nullable', 'string', 'max:500'],
@@ -161,27 +151,14 @@ class OtherPartyTransactionController extends Controller
 
         return redirect()
             ->route('superadmin.other-transactions.show', $account)
-            ->with('success', 'লেনদেন সফলভাবে আপডেট করা হয়েছে।');
+            ->with('success', 'Transaction updated successfully.');
     }
 
-    public function pdfReport(OtherPartyAccount $account): View
+    public function pdfReport(Request $request, OtherPartyAccount $account): View
     {
-        $transactions = $account->transactions()
-            ->orderByDesc('transaction_date')
-            ->orderByDesc('id')
-            ->get();
+        $data = $this->buildLedgerData($request, $account);
 
-        $totalExpense = $transactions->where('type', OtherPartyTransaction::TYPE_EXPENSE)->sum('amount');
-        $totalReceive = $transactions->where('type', OtherPartyTransaction::TYPE_RECEIVE)->sum('amount');
-        $netBalance = $totalReceive - $totalExpense;
-
-        return view('superadmin.other-transactions.pdf', compact(
-            'account',
-            'transactions',
-            'totalExpense',
-            'totalReceive',
-            'netBalance'
-        ));
+        return view('superadmin.other-transactions.pdf', $data);
     }
 
     public function destroyTransaction(OtherPartyAccount $account, OtherPartyTransaction $transaction): RedirectResponse
@@ -192,7 +169,99 @@ class OtherPartyTransactionController extends Controller
 
         return redirect()
             ->route('superadmin.other-transactions.show', $account)
-            ->with('success', 'লেনদেনটি মুছে ফেলা হয়েছে।');
+            ->with('success', 'Transaction deleted successfully.');
+    }
+
+    private function buildLedgerData(Request $request, OtherPartyAccount $account): array
+    {
+        $category = trim((string) $request->query('category', ''));
+        $month = trim((string) $request->query('month', ''));
+        $fromDate = trim((string) $request->query('from_date', ''));
+        $toDate = trim((string) $request->query('to_date', ''));
+
+        $query = $account->transactions();
+
+        if ($category !== '') {
+            if ($category === '__uncategorized__') {
+                $query->where(fn ($q) => $q->whereNull('category')->orWhere('category', ''));
+            } else {
+                $query->where('category', $category);
+            }
+        }
+
+        if ($month !== '' && preg_match('/^\d{4}-\d{2}$/', $month)) {
+            [$year, $mon] = explode('-', $month);
+            $query->whereYear('transaction_date', (int) $year)
+                ->whereMonth('transaction_date', (int) $mon);
+        }
+
+        if ($fromDate !== '') {
+            $query->whereDate('transaction_date', '>=', $fromDate);
+        }
+
+        if ($toDate !== '') {
+            $query->whereDate('transaction_date', '<=', $toDate);
+        }
+
+        $transactions = $query
+            ->orderByDesc('transaction_date')
+            ->orderByDesc('id')
+            ->get();
+
+        $totalExpense = $transactions->where('type', OtherPartyTransaction::TYPE_EXPENSE)->sum('amount');
+        $totalReceive = $transactions->where('type', OtherPartyTransaction::TYPE_RECEIVE)->sum('amount');
+        $netBalance = $totalReceive - $totalExpense;
+
+        $categorySummary = $transactions
+            ->groupBy(fn ($t) => $t->category ?: 'Uncategorized')
+            ->map(function ($items, $catName) {
+                $exp = $items->where('type', OtherPartyTransaction::TYPE_EXPENSE)->sum('amount');
+                $rcv = $items->where('type', OtherPartyTransaction::TYPE_RECEIVE)->sum('amount');
+
+                return [
+                    'category' => $catName,
+                    'count' => $items->count(),
+                    'expense' => $exp,
+                    'receive' => $rcv,
+                    'net' => $rcv - $exp,
+                ];
+            })
+            ->sortByDesc('expense')
+            ->values();
+
+        $availableCategories = $account->transactions()
+            ->whereNotNull('category')
+            ->where('category', '!=', '')
+            ->distinct()
+            ->orderBy('category')
+            ->pluck('category');
+
+        $presetCategories = collect([
+            'Food & Refreshment',
+            'Office Supplies',
+            'Transport',
+            'Printing & Stationery',
+            'Utility & Bills',
+            'Salary & Payment',
+            'Software & Domain',
+            'Other',
+        ])->merge($availableCategories)->unique()->values();
+
+        return [
+            'account' => $account,
+            'transactions' => $transactions,
+            'totalExpense' => $totalExpense,
+            'totalReceive' => $totalReceive,
+            'netBalance' => $netBalance,
+            'categorySummary' => $categorySummary,
+            'availableCategories' => $availableCategories,
+            'presetCategories' => $presetCategories,
+            'filters' => [
+                'category' => $category,
+                'month' => $month,
+                'from_date' => $fromDate,
+                'to_date' => $toDate,
+            ],
+        ];
     }
 }
-

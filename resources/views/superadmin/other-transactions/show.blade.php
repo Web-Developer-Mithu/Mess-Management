@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
@@ -7,36 +7,37 @@
     <title>{{ $account->name }} — Mithu's Transaction With Others</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
-        body { font-family: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif; }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
     </style>
 </head>
 
 <body class="min-h-screen bg-slate-50 text-slate-800 antialiased">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
             <a href="{{ route('superadmin.other-transactions.index') }}"
                 class="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-800">
-                ← সকল হিসাবে ফিরুন
+                ← Back to All Accounts
             </a>
             <div class="flex flex-wrap items-center gap-2">
-                <a href="{{ route('superadmin.other-transactions.pdf', $account) }}" target="_blank"
+                <a href="{{ route('superadmin.other-transactions.pdf', array_merge(['account' => $account], request()->query())) }}"
+                    target="_blank"
                     class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition shadow-sm">
-                    📄 PDF রিপোর্ট
+                    📄 PDF Report
                 </a>
                 <a href="{{ route('superadmin.other-transactions.edit', $account) }}"
                     class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
-                    তথ্য / লোগো এডিট করুন
+                    Edit Account / Logo
                 </a>
                 <form method="POST" action="{{ route('superadmin.other-transactions.destroy', $account) }}"
-                    onsubmit="return confirm('আপনি কি নিশ্চিতভাবে এই হিসাব এবং এর সকল লেনদেন মুছে ফেলতে চান?')">
+                    onsubmit="return confirm('Are you sure you want to delete this account and all its transactions?')">
                     @csrf
                     @method('DELETE')
                     <button type="submit"
                         class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-600 hover:text-white transition">
-                        হিসাব মুছুন
+                        Delete Account
                     </button>
                 </form>
             </div>
@@ -70,7 +71,7 @@
             @endif
             <div class="flex-1 min-w-0">
                 <span class="inline-block rounded-full px-3 py-0.5 text-xs font-semibold {{ $account->type === 'organization' ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-amber-50 text-amber-700 border border-amber-200' }}">
-                    {{ $account->type === 'organization' ? 'প্রতিষ্ঠান' : 'ব্যক্তি' }}
+                    {{ $account->type === 'organization' ? 'Organization' : 'Person' }}
                 </span>
                 <h1 class="mt-1.5 text-2xl font-bold text-slate-900">{{ $account->name }}</h1>
                 @if ($account->address)
@@ -82,15 +83,15 @@
         <!-- Summary -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
             <div class="rounded-xl border border-rose-200 bg-white p-5 shadow-sm">
-                <div class="text-xs font-semibold uppercase tracking-wider text-rose-600">মোট খরচ (Expense)</div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-rose-600">Total Expense</div>
                 <div class="mt-2 text-2xl font-bold text-rose-700">৳ {{ number_format($totalExpense, 2) }}</div>
             </div>
             <div class="rounded-xl border border-emerald-200 bg-white p-5 shadow-sm">
-                <div class="text-xs font-semibold uppercase tracking-wider text-emerald-600">মোট রিসিভ (Receive)</div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Total Receive</div>
                 <div class="mt-2 text-2xl font-bold text-emerald-700">৳ {{ number_format($totalReceive, 2) }}</div>
             </div>
             <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">নিট ব্যালেন্স (Receive - Expense)</div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Net Balance (Receive - Expense)</div>
                 <div class="mt-2 text-2xl font-bold {{ $netBalance >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
                     ৳ {{ number_format($netBalance, 2) }}
                 </div>
@@ -99,59 +100,158 @@
 
         <!-- Add Transaction Form -->
         <div class="rounded-xl border border-slate-200 bg-white p-6 mb-6 shadow-sm">
-            <h2 class="text-base font-bold text-slate-900 mb-4">নতুন লেনদেন যোগ করুন</h2>
+            <h2 class="text-base font-bold text-slate-900 mb-4">Add New Transaction</h2>
             <form method="POST" action="{{ route('superadmin.other-transactions.transactions.store', $account) }}"
-                class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+                class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
                 @csrf
 
                 <div>
-                    <label for="type" class="block text-xs font-semibold text-slate-700 mb-1.5">ধরন *</label>
+                    <label for="type" class="block text-xs font-semibold text-slate-700 mb-1.5">Type *</label>
                     <select id="type" name="type" required
                         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
-                        <option value="expense" {{ old('type') === 'expense' ? 'selected' : '' }}>খরচ (Expense)</option>
-                        <option value="receive" {{ old('type') === 'receive' ? 'selected' : '' }}>রিসিভ (Receive)</option>
+                        <option value="expense" {{ old('type') === 'expense' ? 'selected' : '' }}>Expense</option>
+                        <option value="receive" {{ old('type') === 'receive' ? 'selected' : '' }}>Receive</option>
                     </select>
                 </div>
 
                 <div>
-                    <label for="amount" class="block text-xs font-semibold text-slate-700 mb-1.5">টাকার পরিমাণ *</label>
+                    <label for="category" class="block text-xs font-semibold text-slate-700 mb-1.5">Category</label>
+                    <input type="text" id="category" name="category" list="category-presets" value="{{ old('category') }}"
+                        placeholder="e.g. Transport"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
+                    <datalist id="category-presets">
+                        @foreach ($presetCategories as $cat)
+                            <option value="{{ $cat }}">
+                        @endforeach
+                    </datalist>
+                </div>
+
+                <div>
+                    <label for="amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Amount *</label>
                     <input type="number" step="0.01" min="0.01" id="amount" name="amount" value="{{ old('amount') }}" required
                         placeholder="0.00"
                         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
                 </div>
 
                 <div>
-                    <label for="transaction_date" class="block text-xs font-semibold text-slate-700 mb-1.5">তারিখ (ঐচ্ছিক)</label>
+                    <label for="transaction_date" class="block text-xs font-semibold text-slate-700 mb-1.5">Date (Optional)</label>
                     <input type="date" id="transaction_date" name="transaction_date"
                         value="{{ old('transaction_date') }}"
                         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
                 </div>
 
                 <div>
-                    <label for="note" class="block text-xs font-semibold text-slate-700 mb-1.5">বিবরণ / নোট</label>
-                    <input type="text" id="note" name="note" value="{{ old('note') }}" placeholder="কী বাবদ..."
+                    <label for="note" class="block text-xs font-semibold text-slate-700 mb-1.5">Description / Note</label>
+                    <input type="text" id="note" name="note" value="{{ old('note') }}" placeholder="Details..."
                         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
                 </div>
 
                 <div>
                     <button type="submit"
                         class="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition">
-                        + যোগ করুন
+                        + Add
                     </button>
                 </div>
             </form>
         </div>
 
+        <!-- Filter Ledger Bar -->
+        <div class="rounded-xl border border-slate-200 bg-white p-5 mb-6 shadow-sm">
+            <form method="GET" action="{{ route('superadmin.other-transactions.show', $account) }}"
+                class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+                <div>
+                    <label for="filter_category" class="block text-xs font-semibold text-slate-700 mb-1.5">Filter by Category</label>
+                    <select id="filter_category" name="category"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
+                        <option value="">All Categories</option>
+                        <option value="__uncategorized__" {{ $filters['category'] === '__uncategorized__' ? 'selected' : '' }}>Uncategorized</option>
+                        @foreach ($availableCategories as $cat)
+                            <option value="{{ $cat }}" {{ $filters['category'] === $cat ? 'selected' : '' }}>{{ $cat }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="filter_month" class="block text-xs font-semibold text-slate-700 mb-1.5">Month</label>
+                    <input type="month" id="filter_month" name="month" value="{{ $filters['month'] }}"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label for="filter_from_date" class="block text-xs font-semibold text-slate-700 mb-1.5">From Date</label>
+                    <input type="date" id="filter_from_date" name="from_date" value="{{ $filters['from_date'] }}"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label for="filter_to_date" class="block text-xs font-semibold text-slate-700 mb-1.5">To Date</label>
+                    <input type="date" id="filter_to_date" name="to_date" value="{{ $filters['to_date'] }}"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button type="submit"
+                        class="flex-1 rounded-lg bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-900 transition">
+                        Filter
+                    </button>
+                    <a href="{{ route('superadmin.other-transactions.show', $account) }}"
+                        class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                        Reset
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- Category-wise Ledger Summary -->
+        @if ($categorySummary->isNotEmpty())
+            <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden mb-6">
+                <div class="px-6 py-3.5 border-b border-slate-200 bg-slate-50/60">
+                    <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Category-wise Ledger Summary</h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-500 border-b border-slate-200">
+                            <tr>
+                                <th class="px-6 py-2.5">Category</th>
+                                <th class="px-6 py-2.5 text-center">Entries</th>
+                                <th class="px-6 py-2.5 text-right">Expense</th>
+                                <th class="px-6 py-2.5 text-right">Receive</th>
+                                <th class="px-6 py-2.5 text-right">Net</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @foreach ($categorySummary as $row)
+                                <tr class="hover:bg-slate-50/80">
+                                    <td class="px-6 py-2.5 font-medium text-slate-800">
+                                        <a href="{{ route('superadmin.other-transactions.show', array_merge(['account' => $account], request()->except('category'), ['category' => $row['category'] === 'Uncategorized' ? '__uncategorized__' : $row['category']])) }}"
+                                            class="text-indigo-600 hover:underline">
+                                            {{ $row['category'] }}
+                                        </a>
+                                    </td>
+                                    <td class="px-6 py-2.5 text-center text-slate-500">{{ $row['count'] }}</td>
+                                    <td class="px-6 py-2.5 text-right font-medium text-rose-700">৳ {{ number_format($row['expense'], 2) }}</td>
+                                    <td class="px-6 py-2.5 text-right font-medium text-emerald-700">৳ {{ number_format($row['receive'], 2) }}</td>
+                                    <td class="px-6 py-2.5 text-right font-semibold {{ $row['net'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
+                                        ৳ {{ number_format($row['net'], 2) }}
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        @endif
+
         <!-- Transactions Table -->
         <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/60">
-                <h2 class="text-base font-bold text-slate-900">লেনদেনের তালিকা</h2>
-                <span class="text-xs font-medium text-slate-500">মোট {{ $transactions->count() }} টি লেনদেন</span>
+                <h2 class="text-base font-bold text-slate-900">Transaction Ledger</h2>
+                <span class="text-xs font-medium text-slate-500">Total {{ $transactions->count() }} entries</span>
             </div>
 
             @if ($transactions->isEmpty())
                 <div class="p-8 text-center text-sm text-slate-500">
-                    এখনো কোনো লেনদেন যোগ করা হয়নি।
+                    No transactions found for the selected criteria.
                 </div>
             @else
                 <div class="overflow-x-auto">
@@ -159,11 +259,12 @@
                         <thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-500 border-b border-slate-200">
                             <tr>
                                 <th class="px-6 py-3">#</th>
-                                <th class="px-6 py-3">তারিখ</th>
-                                <th class="px-6 py-3">ধরন</th>
-                                <th class="px-6 py-3">বিবরণ</th>
-                                <th class="px-6 py-3 text-right">পরিমাণ</th>
-                                <th class="px-6 py-3 text-right">অ্যাকশন</th>
+                                <th class="px-6 py-3">Date</th>
+                                <th class="px-6 py-3">Type</th>
+                                <th class="px-6 py-3">Category</th>
+                                <th class="px-6 py-3">Description</th>
+                                <th class="px-6 py-3 text-right">Amount</th>
+                                <th class="px-6 py-3 text-right">Actions</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
@@ -175,9 +276,16 @@
                                     </td>
                                     <td class="px-6 py-3.5 whitespace-nowrap">
                                         @if ($transaction->type === 'expense')
-                                            <span class="rounded-full bg-rose-50 border border-rose-200 px-2.5 py-0.5 text-xs font-semibold text-rose-700">খরচ</span>
+                                            <span class="rounded-full bg-rose-50 border border-rose-200 px-2.5 py-0.5 text-xs font-semibold text-rose-700">Expense</span>
                                         @else
-                                            <span class="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">রিসিভ</span>
+                                            <span class="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">Receive</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-6 py-3.5 whitespace-nowrap">
+                                        @if ($transaction->category)
+                                            <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{{ $transaction->category }}</span>
+                                        @else
+                                            <span class="text-xs text-slate-400">Uncategorized</span>
                                         @endif
                                     </td>
                                     <td class="px-6 py-3.5 text-slate-800">
@@ -189,17 +297,17 @@
                                     <td class="px-6 py-3.5 whitespace-nowrap text-right">
                                         <div class="inline-flex items-center gap-3">
                                             <button type="button"
-                                                onclick="openEditModal({{ $transaction->id }}, '{{ $transaction->type }}', '{{ $transaction->amount }}', '{{ $transaction->transaction_date ? $transaction->transaction_date->format('Y-m-d') : '' }}', {{ json_encode($transaction->note ?? '') }})"
+                                                onclick="openEditModal({{ $transaction->id }}, '{{ $transaction->type }}', {{ json_encode($transaction->category ?? '') }}, '{{ $transaction->amount }}', '{{ $transaction->transaction_date ? $transaction->transaction_date->format('Y-m-d') : '' }}', {{ json_encode($transaction->note ?? '') }})"
                                                 class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">
-                                                এডিট
+                                                Edit
                                             </button>
                                             <form method="POST"
                                                 action="{{ route('superadmin.other-transactions.transactions.destroy', [$account, $transaction]) }}"
-                                                onsubmit="return confirm('এই লেনদেনটি মুছে ফেলতে চান?')">
+                                                onsubmit="return confirm('Delete this transaction?')">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="text-xs font-semibold text-rose-600 hover:text-rose-800">
-                                                    মুছুন
+                                                    Delete
                                                 </button>
                                             </form>
                                         </div>
@@ -217,7 +325,7 @@
     <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
         <div class="w-full max-w-md rounded-xl bg-white p-6 shadow-xl border border-slate-200">
             <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-bold text-slate-900">লেনদেন এডিট করুন</h3>
+                <h3 class="text-lg font-bold text-slate-900">Edit Transaction</h3>
                 <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
             </div>
 
@@ -226,28 +334,35 @@
                 @method('PUT')
 
                 <div>
-                    <label for="edit_type" class="block text-xs font-semibold text-slate-700 mb-1.5">ধরন *</label>
+                    <label for="edit_type" class="block text-xs font-semibold text-slate-700 mb-1.5">Type *</label>
                     <select id="edit_type" name="type" required
                         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
-                        <option value="expense">খরচ (Expense)</option>
-                        <option value="receive">রিসিভ (Receive)</option>
+                        <option value="expense">Expense</option>
+                        <option value="receive">Receive</option>
                     </select>
                 </div>
 
                 <div>
-                    <label for="edit_amount" class="block text-xs font-semibold text-slate-700 mb-1.5">টাকার পরিমাণ *</label>
+                    <label for="edit_category" class="block text-xs font-semibold text-slate-700 mb-1.5">Category</label>
+                    <input type="text" id="edit_category" name="category" list="category-presets"
+                        placeholder="e.g. Transport"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label for="edit_amount" class="block text-xs font-semibold text-slate-700 mb-1.5">Amount *</label>
                     <input type="number" step="0.01" min="0.01" id="edit_amount" name="amount" required
                         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
                 </div>
 
                 <div>
-                    <label for="edit_transaction_date" class="block text-xs font-semibold text-slate-700 mb-1.5">তারিখ (ঐচ্ছিক)</label>
+                    <label for="edit_transaction_date" class="block text-xs font-semibold text-slate-700 mb-1.5">Date (Optional)</label>
                     <input type="date" id="edit_transaction_date" name="transaction_date"
                         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
                 </div>
 
                 <div>
-                    <label for="edit_note" class="block text-xs font-semibold text-slate-700 mb-1.5">বিবরণ / নোট</label>
+                    <label for="edit_note" class="block text-xs font-semibold text-slate-700 mb-1.5">Description / Note</label>
                     <input type="text" id="edit_note" name="note"
                         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
                 </div>
@@ -255,11 +370,11 @@
                 <div class="pt-2 flex items-center justify-end gap-2">
                     <button type="button" onclick="closeEditModal()"
                         class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                        বাতিল
+                        Cancel
                     </button>
                     <button type="submit"
                         class="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
-                        আপডেট করুন
+                        Update
                     </button>
                 </div>
             </form>
@@ -267,10 +382,11 @@
     </div>
 
     <script>
-        function openEditModal(id, type, amount, date, note) {
+        function openEditModal(id, type, category, amount, date, note) {
             const form = document.getElementById('editTransactionForm');
             form.action = "{{ url('/superadmin/other-transactions/' . $account->id . '/transactions') }}/" + id;
             document.getElementById('edit_type').value = type;
+            document.getElementById('edit_category').value = category || '';
             document.getElementById('edit_amount').value = amount;
             document.getElementById('edit_transaction_date').value = date || '';
             document.getElementById('edit_note').value = note || '';

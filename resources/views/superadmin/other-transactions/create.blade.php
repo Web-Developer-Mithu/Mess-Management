@@ -1,16 +1,16 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>নতুন হিসাব খুলুন — Mithu's Transaction With Others</title>
+    <title>Open New Account — Mithu's Transaction With Others</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
-        body { font-family: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif; }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
     </style>
 </head>
 
@@ -18,12 +18,12 @@
     <div class="max-w-2xl mx-auto px-4 sm:px-6 py-8">
         <a href="{{ route('superadmin.other-transactions.index') }}"
             class="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-800 mb-4">
-            ← তালিকায় ফিরুন
+            ← Back to Accounts
         </a>
 
         <div class="rounded-xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
-            <h1 class="text-2xl font-bold text-slate-900 mb-1">নতুন হিসাব খুলুন</h1>
-            <p class="text-sm text-slate-500 mb-6">প্রতিষ্ঠান বা ব্যক্তির নাম, ঠিকানা এবং লোগো দিয়ে হিসাব তৈরি করুন।</p>
+            <h1 class="text-2xl font-bold text-slate-900 mb-1">Open New Account</h1>
+            <p class="text-sm text-slate-500 mb-6">Create an account with organization or person name, address, and logo.</p>
 
             @if ($errors->any())
                 <div class="mb-5 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
@@ -39,34 +39,34 @@
                 @csrf
 
                 <div>
-                    <label class="block text-sm font-semibold text-slate-700 mb-2">হিসাবের ধরন</label>
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">Account Type</label>
                     <div class="grid grid-cols-2 gap-3">
                         <label class="flex items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-4 py-3 cursor-pointer hover:border-indigo-500">
                             <input type="radio" name="type" value="organization" {{ old('type', 'organization') === 'organization' ? 'checked' : '' }} class="text-indigo-600">
-                            <span class="text-sm font-medium text-slate-800">প্রতিষ্ঠান (Organization)</span>
+                            <span class="text-sm font-medium text-slate-800">Organization</span>
                         </label>
                         <label class="flex items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-4 py-3 cursor-pointer hover:border-indigo-500">
                             <input type="radio" name="type" value="person" {{ old('type') === 'person' ? 'checked' : '' }} class="text-indigo-600">
-                            <span class="text-sm font-medium text-slate-800">ব্যক্তি (Person)</span>
+                            <span class="text-sm font-medium text-slate-800">Person</span>
                         </label>
                     </div>
                 </div>
 
                 <div>
-                    <label for="name" class="block text-sm font-semibold text-slate-700 mb-2">নাম *</label>
+                    <label for="name" class="block text-sm font-semibold text-slate-700 mb-2">Name *</label>
                     <input type="text" id="name" name="name" value="{{ old('name') }}" required
-                        placeholder="প্রতিষ্ঠান বা ব্যক্তির নাম লিখুন"
+                        placeholder="Enter organization or person name"
                         class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none">
                 </div>
 
                 <div>
-                    <label for="address" class="block text-sm font-semibold text-slate-700 mb-2">ঠিকানা (ঐচ্ছিক)</label>
-                    <textarea id="address" name="address" rows="3" placeholder="প্রতিষ্ঠান বা ব্যক্তির ঠিকানা লিখুন"
+                    <label for="address" class="block text-sm font-semibold text-slate-700 mb-2">Address (Optional)</label>
+                    <textarea id="address" name="address" rows="3" placeholder="Enter address"
                         class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none">{{ old('address') }}</textarea>
                 </div>
 
                 <div>
-                    <label for="logo" class="block text-sm font-semibold text-slate-700 mb-2">লোগো / ছবি (ঐচ্ছিক)</label>
+                    <label for="logo" class="block text-sm font-semibold text-slate-700 mb-2">Logo / Photo (Optional)</label>
                     <input type="file" id="logo" name="logo" accept="image/*"
                         class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-600 file:mr-4 file:rounded-md file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100">
                 </div>
@@ -74,11 +74,11 @@
                 <div class="pt-2 flex items-center justify-end gap-3">
                     <a href="{{ route('superadmin.other-transactions.index') }}"
                         class="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                        বাতিল
+                        Cancel
                     </a>
                     <button type="submit"
                         class="rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition">
-                        হিসাব খুলুন
+                        Create Account
                     </button>
                 </div>
             </form>

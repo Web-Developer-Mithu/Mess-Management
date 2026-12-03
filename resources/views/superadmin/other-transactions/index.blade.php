@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
@@ -7,10 +7,10 @@
     <title>Mithu's Transaction With Others — Super Admin</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
-        body { font-family: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif; }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
     </style>
 </head>
 
@@ -21,18 +21,18 @@
             <div>
                 <a href="{{ route('superadmin.dashboard') }}"
                     class="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-800 mb-2">
-                    ← Super Admin ড্যাশবোর্ডে ফিরুন
+                    ← Back to Super Admin Dashboard
                 </a>
                 <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
                     Mithu's Transaction With Others
                 </h1>
                 <p class="text-sm text-slate-500 mt-1">
-                    প্রতিষ্ঠান বা ব্যক্তির নামে হিসাব খুলুন এবং নিয়মিত খরচ ও রিসিভ আপডেট করুন।
+                    Open accounts for organizations or individuals and manage category-wise expenses, receipts, and PDF reports.
                 </p>
             </div>
             <a href="{{ route('superadmin.other-transactions.create') }}"
                 class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition">
-                + নতুন হিসাব খুলুন
+                + Open New Account
             </a>
         </div>
 
@@ -45,15 +45,15 @@
         <!-- Summary Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
             <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">মোট হিসাব</div>
-                <div class="mt-2 text-2xl font-bold text-slate-900">{{ $accounts->count() }} টি</div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Accounts</div>
+                <div class="mt-2 text-2xl font-bold text-slate-900">{{ $accounts->count() }}</div>
             </div>
             <div class="rounded-xl border border-rose-200 bg-white p-5 shadow-sm">
-                <div class="text-xs font-semibold uppercase tracking-wider text-rose-600">মোট খরচ (Expense)</div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-rose-600">Total Expense</div>
                 <div class="mt-2 text-2xl font-bold text-rose-700">৳ {{ number_format($overallExpense, 2) }}</div>
             </div>
             <div class="rounded-xl border border-emerald-200 bg-white p-5 shadow-sm">
-                <div class="text-xs font-semibold uppercase tracking-wider text-emerald-600">মোট রিসিভ (Receive)</div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Total Receive</div>
                 <div class="mt-2 text-2xl font-bold text-emerald-700">৳ {{ number_format($overallReceive, 2) }}</div>
             </div>
         </div>
@@ -61,10 +61,10 @@
         <!-- Accounts List -->
         @if ($accounts->isEmpty())
             <div class="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center shadow-sm">
-                <p class="text-slate-500 text-sm mb-4">এখনো কোনো প্রতিষ্ঠান বা ব্যক্তির হিসাব খোলা হয়নি।</p>
+                <p class="text-slate-500 text-sm mb-4">No organization or person accounts have been created yet.</p>
                 <a href="{{ route('superadmin.other-transactions.create') }}"
                     class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">
-                    + প্রথম হিসাব খুলুন
+                    + Open First Account
                 </a>
             </div>
         @else
@@ -88,7 +88,7 @@
                                 @endif
                                 <div class="min-w-0 flex-1">
                                     <span class="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $account->type === 'organization' ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-amber-50 text-amber-700 border border-amber-200' }}">
-                                        {{ $account->type === 'organization' ? 'প্রতিষ্ঠান' : 'ব্যক্তি' }}
+                                        {{ $account->type === 'organization' ? 'Organization' : 'Person' }}
                                     </span>
                                     <h2 class="mt-1 text-lg font-bold text-slate-900 truncate">{{ $account->name }}</h2>
                                     @if ($account->address)
@@ -99,15 +99,15 @@
 
                             <div class="mt-5 grid grid-cols-3 gap-2 rounded-lg bg-slate-50 border border-slate-100 p-3 text-center">
                                 <div>
-                                    <div class="text-[11px] text-rose-600 font-medium">খরচ</div>
+                                    <div class="text-[11px] text-rose-600 font-medium">Expense</div>
                                     <div class="text-xs font-bold text-slate-900 mt-0.5">৳{{ number_format($expense, 0) }}</div>
                                 </div>
                                 <div>
-                                    <div class="text-[11px] text-emerald-600 font-medium">রিসিভ</div>
+                                    <div class="text-[11px] text-emerald-600 font-medium">Receive</div>
                                     <div class="text-xs font-bold text-slate-900 mt-0.5">৳{{ number_format($receive, 0) }}</div>
                                 </div>
                                 <div>
-                                    <div class="text-[11px] text-slate-500 font-medium">ব্যালেন্স</div>
+                                    <div class="text-[11px] text-slate-500 font-medium">Balance</div>
                                     <div class="text-xs font-bold mt-0.5 {{ $balance >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
                                         ৳{{ number_format($balance, 0) }}
                                     </div>
@@ -118,11 +118,11 @@
                         <div class="mt-4 flex items-center gap-2">
                             <a href="{{ route('superadmin.other-transactions.show', $account) }}"
                                 class="flex-1 text-center rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition">
-                                লেনদেন দেখুন / আপডেট করুন
+                                View Ledger / Update
                             </a>
                             <a href="{{ route('superadmin.other-transactions.edit', $account) }}"
                                 class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
-                                এডিট
+                                Edit
                             </a>
                         </div>
                     </div>
