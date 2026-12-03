@@ -121,26 +121,27 @@
                         <th class="py-2.5 pr-3">#</th>
                         <th class="py-2.5 px-3">Date</th>
                         <th class="py-2.5 px-3">Type</th>
-                        <th class="py-2.5 px-3">Category</th>
-                        <th class="py-2.5 px-3">Description</th>
+                        <th class="py-2.5 px-3">Category &amp; Note</th>
                         <th class="py-2.5 pl-3 text-right">Amount (৳)</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
                     @foreach ($transactions as $index => $transaction)
                         <tr>
-                            <td class="py-2.5 pr-3 text-slate-500">{{ $index + 1 }}</td>
-                            <td class="py-2.5 px-3 whitespace-nowrap text-slate-700">
+                            <td class="py-2.5 pr-3 text-slate-500 align-top">{{ $index + 1 }}</td>
+                            <td class="py-2.5 px-3 whitespace-nowrap text-slate-700 align-top">
                                 {{ $transaction->transaction_date ? $transaction->transaction_date->format('d M, Y') : '—' }}
                             </td>
-                            <td class="py-2.5 px-3 whitespace-nowrap font-medium {{ $transaction->type === 'expense' ? 'text-rose-700' : 'text-emerald-700' }}">
+                            <td class="py-2.5 px-3 whitespace-nowrap font-medium align-top {{ $transaction->type === 'expense' ? 'text-rose-700' : 'text-emerald-700' }}">
                                 {{ $transaction->type === 'expense' ? 'Expense' : 'Receive' }}
                             </td>
-                            <td class="py-2.5 px-3 whitespace-nowrap text-slate-600">
-                                {{ $transaction->category ?: 'Uncategorized' }}
+                            <td class="py-2.5 px-3 align-top">
+                                <div class="font-medium text-slate-800">{{ $transaction->category ?: 'Uncategorized' }}</div>
+                                @if ($transaction->note)
+                                    <div class="text-[11px] text-slate-500 mt-0.5">{{ $transaction->note }}</div>
+                                @endif
                             </td>
-                            <td class="py-2.5 px-3 text-slate-800">{{ $transaction->note ?: '—' }}</td>
-                            <td class="py-2.5 pl-3 whitespace-nowrap text-right font-semibold {{ $transaction->type === 'expense' ? 'text-rose-700' : 'text-emerald-700' }}">
+                            <td class="py-2.5 pl-3 whitespace-nowrap text-right font-semibold align-top {{ $transaction->type === 'expense' ? 'text-rose-700' : 'text-emerald-700' }}">
                                 {{ number_format($transaction->amount, 2) }}
                             </td>
                         </tr>
