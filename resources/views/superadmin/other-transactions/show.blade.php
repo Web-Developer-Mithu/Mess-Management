@@ -233,7 +233,7 @@
                         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
                         <option value="">All Categories</option>
                         <option value="__uncategorized__" {{ $filters['category'] === '__uncategorized__' ? 'selected' : '' }}>Uncategorized</option>
-                        @foreach ($availableCategories as $cat)
+                        @foreach ($categories->pluck('name')->merge($availableCategories)->unique()->sort() as $cat)
                             <option value="{{ $cat }}" {{ $filters['category'] === $cat ? 'selected' : '' }}>{{ $cat }}</option>
                         @endforeach
                     </select>
@@ -363,6 +363,25 @@
                 </div>
             </div>
         @endif
+
+        <!-- Quick Category Filter Pills -->
+        <div class="flex flex-wrap items-center gap-2 mb-4">
+            <span class="text-xs font-semibold text-slate-500 mr-1">Category Filter:</span>
+            <a href="{{ route('superadmin.other-transactions.show', array_merge(['account' => $account], request()->except('category'))) }}"
+                class="rounded-full px-3 py-1 text-xs font-semibold transition {{ $filters['category'] === '' ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50' }}">
+                All
+            </a>
+            @foreach ($categories->pluck('name')->merge($availableCategories)->unique()->sort() as $cat)
+                <a href="{{ route('superadmin.other-transactions.show', array_merge(['account' => $account], request()->except('category'), ['category' => $cat])) }}"
+                    class="rounded-full px-3 py-1 text-xs font-semibold transition {{ $filters['category'] === $cat ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50' }}">
+                    {{ $cat }}
+                </a>
+            @endforeach
+            <a href="{{ route('superadmin.other-transactions.show', array_merge(['account' => $account], request()->except('category'), ['category' => '__uncategorized__'])) }}"
+                class="rounded-full px-3 py-1 text-xs font-semibold transition {{ $filters['category'] === '__uncategorized__' ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50' }}">
+                Uncategorized
+            </a>
+        </div>
 
         <!-- Transactions Table -->
         <div class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
