@@ -11,3 +11,4 @@ class OtherPartyCategory extends Model
 
     protected $fillable = ['name'];
 }
+

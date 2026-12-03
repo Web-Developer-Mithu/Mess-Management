@@ -20,3 +20,4 @@ return new class extends Migration
         Schema::dropIfExists('other_party_categories');
     }
 };
+

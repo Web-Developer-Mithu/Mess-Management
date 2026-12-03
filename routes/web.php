@@ -119,6 +119,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/stop-impersonating', [\App\Http\Controllers\SuperAdminController::class, 'stopImpersonating'])->name('stop.impersonating');
 });
 
+Route::get('/shared-report/{token}', [\App\Http\Controllers\OtherPartyTransactionController::class, 'viewSharedReport'])->name('other-transactions.shared');
+
 Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::get('/superadmin', [\App\Http\Controllers\SuperAdminController::class, 'index'])->name('superadmin.dashboard');
     Route::get('/superadmin/site-settings', [\App\Http\Controllers\SuperAdminController::class, 'siteSettings'])->name('superadmin.site.settings');
@@ -157,6 +159,7 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::put('/superadmin/other-transactions/{account}/transactions/{transaction}', [\App\Http\Controllers\OtherPartyTransactionController::class, 'updateTransaction'])->name('superadmin.other-transactions.transactions.update');
     Route::delete('/superadmin/other-transactions/{account}/transactions/{transaction}', [\App\Http\Controllers\OtherPartyTransactionController::class, 'destroyTransaction'])->name('superadmin.other-transactions.transactions.destroy');
     Route::get('/superadmin/other-transactions/{account}/pdf', [\App\Http\Controllers\OtherPartyTransactionController::class, 'pdfReport'])->name('superadmin.other-transactions.pdf');
+    Route::post('/superadmin/other-transactions/{account}/share', [\App\Http\Controllers\OtherPartyTransactionController::class, 'generateShareLink'])->name('superadmin.other-transactions.share');
     Route::post('/superadmin/other-transactions-categories', [\App\Http\Controllers\OtherPartyTransactionController::class, 'storeCategory'])->name('superadmin.other-transactions.categories.store');
     Route::delete('/superadmin/other-transactions-categories/{category}', [\App\Http\Controllers\OtherPartyTransactionController::class, 'destroyCategory'])->name('superadmin.other-transactions.categories.destroy');
 });

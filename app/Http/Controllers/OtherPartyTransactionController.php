@@ -4,11 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\OtherPartyAccount;
 use App\Models\OtherPartyCategory;
+use App\Models\OtherPartyReportShare;
 use App\Models\OtherPartyTransaction;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class OtherPartyTransactionController extends Controller
@@ -158,6 +159,58 @@ class OtherPartyTransactionController extends Controller
     public function pdfReport(Request $request, OtherPartyAccount $account): View
     {
         $data = $this->buildLedgerData($request, $account);
+        $data['isShared'] = false;
+
+        return view('superadmin.other-transactions.pdf', $data);
+    }
+
+    public function generateShareLink(Request $request, OtherPartyAccount $account): RedirectResponse
+    {
+        $validated = $request->validate([
+            'duration_hours' => ['required', 'integer', 'min:1', 'max:720'],
+            'category' => ['nullable', 'string'],
+            'month' => ['nullable', 'string'],
+            'from_date' => ['nullable', 'string'],
+            'to_date' => ['nullable', 'string'],
+        ]);
+
+        $maxId = (int) $account->transactions()->max('id');
+
+        $share = OtherPartyReportShare::create([
+            'other_party_account_id' => $account->id,
+            'token' => Str::random(40),
+            'filters' => [
+                'category' => trim((string) ($validated['category'] ?? '')),
+                'month' => trim((string) ($validated['month'] ?? '')),
+                'from_date' => trim((string) ($validated['from_date'] ?? '')),
+                'to_date' => trim((string) ($validated['to_date'] ?? '')),
+            ],
+            'snapshot_max_transaction_id' => $maxId,
+            'expires_at' => now()->addHours((int) $validated['duration_hours']),
+        ]);
+
+        return redirect()
+            ->route('superadmin.other-transactions.show', array_merge(['account' => $account], array_filter($share->filters ?? [])))
+            ->with('shared_link', route('other-transactions.shared', $share->token))
+            ->with('shared_expires', $share->expires_at->format('d M, Y h:i A'));
+    }
+
+    public function viewSharedReport(Request $request, string $token): View
+    {
+        $share = OtherPartyReportShare::where('token', $token)->firstOrFail();
+
+        if ($share->expires_at->isPast()) {
+            abort(410, 'This shared report link has expired.');
+        }
+
+        $data = $this->buildLedgerData(
+            $request,
+            $share->account,
+            $share->filters ?? [],
+            $share->snapshot_max_transaction_id
+        );
+        $data['isShared'] = true;
+        $data['expiresAt'] = $share->expires_at;
 
         return view('superadmin.other-transactions.pdf', $data);
     }
@@ -191,14 +244,22 @@ class OtherPartyTransactionController extends Controller
         return back()->with('success', 'Category deleted successfully.');
     }
 
-    private function buildLedgerData(Request $request, OtherPartyAccount $account): array
-    {
-        $category = trim((string) $request->query('category', ''));
-        $month = trim((string) $request->query('month', ''));
-        $fromDate = trim((string) $request->query('from_date', ''));
-        $toDate = trim((string) $request->query('to_date', ''));
+    private function buildLedgerData(
+        Request $request,
+        OtherPartyAccount $account,
+        ?array $overrideFilters = null,
+        ?int $maxTransactionId = null
+    ): array {
+        $category = trim((string) ($overrideFilters['category'] ?? $request->query('category', '')));
+        $month = trim((string) ($overrideFilters['month'] ?? $request->query('month', '')));
+        $fromDate = trim((string) ($overrideFilters['from_date'] ?? $request->query('from_date', '')));
+        $toDate = trim((string) ($overrideFilters['to_date'] ?? $request->query('to_date', '')));
 
         $query = $account->transactions();
+
+        if ($maxTransactionId !== null) {
+            $query->where('id', '<=', $maxTransactionId);
+        }
 
         if ($category !== '') {
             if ($category === '__uncategorized__') {

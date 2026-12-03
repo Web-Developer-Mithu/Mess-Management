@@ -4,152 +4,206 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ledger PDF Report — {{ $account->name }}</title>
+    <title>Ledger Report — {{ $account->name }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
-        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+        body {
+            font-family: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
         @media print {
             .no-print { display: none !important; }
-            body { background: #ffffff !important; }
-            .print-container { box-shadow: none !important; border: none !important; padding: 0 !important; }
+            body { background: #ffffff !important; padding: 0 !important; }
+            .print-container { box-shadow: none !important; border: none !important; }
         }
     </style>
 </head>
 
 <body class="bg-slate-100 text-slate-900 antialiased py-8 px-4">
     <div class="max-w-4xl mx-auto">
-        <div class="no-print flex items-center justify-between mb-4">
-            <a href="{{ route('superadmin.other-transactions.show', array_merge(['account' => $account], request()->query())) }}"
-                class="text-sm font-semibold text-indigo-600 hover:text-indigo-800">
-                ← Back to Account
-            </a>
-            <button onclick="window.print()"
-                class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition">
-                🖨️ Print / Save as PDF
-            </button>
-        </div>
-
-        <div class="print-container rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
-            <!-- Report Header -->
-            <div class="flex items-start justify-between border-b border-slate-200 pb-6 mb-6">
-                <div class="flex items-center gap-4">
-                    @if ($account->logo_path)
-                        <img src="{{ asset('storage/' . $account->logo_path) }}" alt="{{ $account->name }}"
-                            class="w-16 h-16 rounded-lg object-cover border border-slate-200">
-                    @endif
-                    <div>
-                        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                            {{ $account->type === 'organization' ? 'Organization' : 'Person' }} — Transaction Ledger Report
-                        </div>
-                        <h1 class="text-2xl font-bold text-slate-900 mt-0.5">{{ $account->name }}</h1>
-                        @if ($account->address)
-                            <p class="text-sm text-slate-600 mt-0.5">{{ $account->address }}</p>
-                        @endif
-                    </div>
-                </div>
-                <div class="text-right text-xs text-slate-500 space-y-1">
-                    <div>Generated: <span class="font-semibold text-slate-800">{{ now()->format('d M, Y') }}</span></div>
-                    @if ($filters['category'] !== '')
-                        <div>Category: <span class="font-semibold text-slate-800">{{ $filters['category'] === '__uncategorized__' ? 'Uncategorized' : $filters['category'] }}</span></div>
-                    @endif
-                    @if ($filters['month'] !== '')
-                        <div>Month: <span class="font-semibold text-slate-800">{{ \Carbon\Carbon::createFromFormat('Y-m', $filters['month'])->format('F Y') }}</span></div>
-                    @endif
-                    @if ($filters['from_date'] !== '' || $filters['to_date'] !== '')
-                        <div>Period: <span class="font-semibold text-slate-800">{{ $filters['from_date'] ?: 'Start' }} to {{ $filters['to_date'] ?: 'Present' }}</span></div>
-                    @endif
-                </div>
-            </div>
-
-            <!-- Summary -->
-            <div class="grid grid-cols-3 gap-4 mb-6">
-                <div class="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                    <div class="text-xs font-semibold text-slate-500">Total Expense</div>
-                    <div class="text-lg font-bold text-rose-700 mt-1">৳ {{ number_format($totalExpense, 2) }}</div>
-                </div>
-                <div class="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                    <div class="text-xs font-semibold text-slate-500">Total Receive</div>
-                    <div class="text-lg font-bold text-emerald-700 mt-1">৳ {{ number_format($totalReceive, 2) }}</div>
-                </div>
-                <div class="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                    <div class="text-xs font-semibold text-slate-500">Net Balance</div>
-                    <div class="text-lg font-bold {{ $netBalance >= 0 ? 'text-emerald-700' : 'text-rose-700' }} mt-1">
-                        ৳ {{ number_format($netBalance, 2) }}
-                    </div>
-                </div>
-            </div>
-
-            <!-- Category Summary -->
-            @if ($categorySummary->isNotEmpty())
-                <div class="mb-6">
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Category-wise Summary</h2>
-                    <table class="w-full text-left text-xs border-collapse border border-slate-200">
-                        <thead class="bg-slate-50 text-slate-600 uppercase">
-                            <tr>
-                                <th class="py-2 px-3 border-b border-slate-200">Category</th>
-                                <th class="py-2 px-3 border-b border-slate-200 text-center">Entries</th>
-                                <th class="py-2 px-3 border-b border-slate-200 text-right">Expense (৳)</th>
-                                <th class="py-2 px-3 border-b border-slate-200 text-right">Receive (৳)</th>
-                                <th class="py-2 px-3 border-b border-slate-200 text-right">Net (৳)</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-200">
-                            @foreach ($categorySummary as $row)
-                                <tr>
-                                    <td class="py-1.5 px-3 font-medium text-slate-800">{{ $row['category'] }}</td>
-                                    <td class="py-1.5 px-3 text-center text-slate-500">{{ $row['count'] }}</td>
-                                    <td class="py-1.5 px-3 text-right text-rose-700">{{ number_format($row['expense'], 2) }}</td>
-                                    <td class="py-1.5 px-3 text-right text-emerald-700">{{ number_format($row['receive'], 2) }}</td>
-                                    <td class="py-1.5 px-3 text-right font-semibold {{ $row['net'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
-                                        {{ number_format($row['net'], 2) }}
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+        <!-- Action Bar -->
+        <div class="no-print flex flex-wrap items-center justify-between gap-3 mb-5">
+            @if (empty($isShared))
+                <a href="{{ route('superadmin.other-transactions.show', array_merge(['account' => $account], request()->query())) }}"
+                    class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-800">
+                    ← Back to Account
+                </a>
+            @else
+                <div class="inline-flex items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-semibold text-amber-800">
+                    🔒 Shared Snapshot Report • Valid until {{ $expiresAt->format('d M, Y h:i A') }}
                 </div>
             @endif
 
-            <!-- Transactions Table -->
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Detailed Transactions</h2>
-            <table class="w-full text-left text-sm border-collapse">
-                <thead>
-                    <tr class="border-b-2 border-slate-300 text-xs font-semibold uppercase text-slate-600">
-                        <th class="py-2.5 pr-3">#</th>
-                        <th class="py-2.5 px-3">Date</th>
-                        <th class="py-2.5 px-3">Type</th>
-                        <th class="py-2.5 px-3">Category &amp; Note</th>
-                        <th class="py-2.5 pl-3 text-right">Amount (৳)</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-200">
-                    @foreach ($transactions as $index => $transaction)
-                        <tr>
-                            <td class="py-2.5 pr-3 text-slate-500 align-top">{{ $index + 1 }}</td>
-                            <td class="py-2.5 px-3 whitespace-nowrap text-slate-700 align-top">
-                                {{ $transaction->transaction_date ? $transaction->transaction_date->format('d M, Y') : '—' }}
-                            </td>
-                            <td class="py-2.5 px-3 whitespace-nowrap font-medium align-top {{ $transaction->type === 'expense' ? 'text-rose-700' : 'text-emerald-700' }}">
-                                {{ $transaction->type === 'expense' ? 'Expense' : 'Receive' }}
-                            </td>
-                            <td class="py-2.5 px-3 align-top">
-                                <div class="font-medium text-slate-800">{{ $transaction->category ?: 'Uncategorized' }}</div>
-                                @if ($transaction->note)
-                                    <div class="text-[11px] text-slate-500 mt-0.5">{{ $transaction->note }}</div>
-                                @endif
-                            </td>
-                            <td class="py-2.5 pl-3 whitespace-nowrap text-right font-semibold align-top {{ $transaction->type === 'expense' ? 'text-rose-700' : 'text-emerald-700' }}">
-                                {{ number_format($transaction->amount, 2) }}
-                            </td>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="downloadPdf()" id="downloadPdfBtn"
+                    class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 transition">
+                    ⬇ Download PDF
+                </button>
+                <button type="button" onclick="window.print()"
+                    class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition">
+                    🖨️ Print
+                </button>
+            </div>
+        </div>
+
+        <!-- Report Sheet -->
+        <div id="reportContent" class="print-container rounded-2xl border border-slate-200 bg-white shadow-lg overflow-hidden">
+            <!-- Colorful Header Banner -->
+            <div class="bg-gradient-to-r from-indigo-700 via-indigo-600 to-violet-600 px-8 py-6 text-white">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        @if ($account->logo_path)
+                            <img src="{{ asset('storage/' . $account->logo_path) }}" alt="{{ $account->name }}"
+                                class="w-16 h-16 rounded-xl object-cover border-2 border-white/30 bg-white">
+                        @else
+                            <div class="w-16 h-16 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-2xl font-bold text-white">
+                                {{ mb_substr($account->name, 0, 1) }}
+                            </div>
+                        @endif
+                        <div>
+                            <span class="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-white">
+                                {{ $account->type === 'organization' ? 'Organization' : 'Person' }} • Official Ledger Report
+                            </span>
+                            <h1 class="text-2xl font-bold text-white mt-1">{{ $account->name }}</h1>
+                            @if ($account->address)
+                                <p class="text-xs text-indigo-100 mt-0.5">{{ $account->address }}</p>
+                            @endif
+                        </div>
+                    </div>
+                    <div class="text-left sm:text-right text-xs text-indigo-100 space-y-1">
+                        <div>Generated: <span class="font-semibold text-white">{{ now()->format('d M, Y') }}</span></div>
+                        @if ($filters['category'] !== '')
+                            <div>Category: <span class="font-semibold text-white">{{ $filters['category'] === '__uncategorized__' ? 'Uncategorized' : $filters['category'] }}</span></div>
+                        @endif
+                        @if ($filters['month'] !== '')
+                            <div>Month: <span class="font-semibold text-white">{{ \Carbon\Carbon::createFromFormat('Y-m', $filters['month'])->format('F Y') }}</span></div>
+                        @endif
+                        @if ($filters['from_date'] !== '' || $filters['to_date'] !== '')
+                            <div>Period: <span class="font-semibold text-white">{{ $filters['from_date'] ?: 'Start' }} to {{ $filters['to_date'] ?: 'Present' }}</span></div>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-8">
+                <!-- Colorful Summary Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-7">
+                    <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-4">
+                        <div class="text-xs font-semibold uppercase tracking-wider text-rose-600">Total Expense</div>
+                        <div class="text-xl font-bold text-rose-700 mt-1">৳ {{ number_format($totalExpense, 2) }}</div>
+                    </div>
+                    <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+                        <div class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Total Receive</div>
+                        <div class="text-xl font-bold text-emerald-700 mt-1">৳ {{ number_format($totalReceive, 2) }}</div>
+                    </div>
+                    <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4">
+                        <div class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Net Balance</div>
+                        <div class="text-xl font-bold {{ $netBalance >= 0 ? 'text-emerald-700' : 'text-rose-700' }} mt-1">
+                            ৳ {{ number_format($netBalance, 2) }}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Category Summary -->
+                @if ($categorySummary->isNotEmpty())
+                    <div class="mb-7">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-700 mb-2.5">Category-wise Summary</h2>
+                        <table class="w-full text-left text-xs border-collapse border border-slate-200 rounded-lg overflow-hidden">
+                            <thead class="bg-indigo-50 text-indigo-900 uppercase">
+                                <tr>
+                                    <th class="py-2.5 px-3 border-b border-indigo-100">Category</th>
+                                    <th class="py-2.5 px-3 border-b border-indigo-100 text-center">Entries</th>
+                                    <th class="py-2.5 px-3 border-b border-indigo-100 text-right">Expense (৳)</th>
+                                    <th class="py-2.5 px-3 border-b border-indigo-100 text-right">Receive (৳)</th>
+                                    <th class="py-2.5 px-3 border-b border-indigo-100 text-right">Net (৳)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                @foreach ($categorySummary as $row)
+                                    <tr class="{{ $loop->even ? 'bg-slate-50/60' : 'bg-white' }}">
+                                        <td class="py-2 px-3 font-semibold text-slate-800">{{ $row['category'] }}</td>
+                                        <td class="py-2 px-3 text-center text-slate-500">{{ $row['count'] }}</td>
+                                        <td class="py-2 px-3 text-right font-medium text-rose-700">{{ number_format($row['expense'], 2) }}</td>
+                                        <td class="py-2 px-3 text-right font-medium text-emerald-700">{{ number_format($row['receive'], 2) }}</td>
+                                        <td class="py-2 px-3 text-right font-bold {{ $row['net'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
+                                            {{ number_format($row['net'], 2) }}
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+
+                <!-- Transactions Table -->
+                <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-700 mb-2.5">Detailed Transactions</h2>
+                <table class="w-full text-left text-sm border-collapse border border-slate-200">
+                    <thead>
+                        <tr class="bg-slate-800 text-xs font-semibold uppercase text-white">
+                            <th class="py-2.5 px-3">#</th>
+                            <th class="py-2.5 px-3">Date</th>
+                            <th class="py-2.5 px-3">Type</th>
+                            <th class="py-2.5 px-3">Category &amp; Note</th>
+                            <th class="py-2.5 px-3 text-right">Amount (৳)</th>
                         </tr>
-                    @endforeach
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        @foreach ($transactions as $index => $transaction)
+                            <tr class="{{ $loop->even ? 'bg-slate-50/70' : 'bg-white' }}">
+                                <td class="py-2.5 px-3 text-slate-500 align-top text-xs">{{ $index + 1 }}</td>
+                                <td class="py-2.5 px-3 whitespace-nowrap text-slate-700 align-top text-xs">
+                                    {{ $transaction->transaction_date ? $transaction->transaction_date->format('d M, Y') : '—' }}
+                                </td>
+                                <td class="py-2.5 px-3 whitespace-nowrap align-top">
+                                    @if ($transaction->type === 'expense')
+                                        <span class="inline-block rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">Expense</span>
+                                    @else
+                                        <span class="inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">Receive</span>
+                                    @endif
+                                </td>
+                                <td class="py-2.5 px-3 align-top">
+                                    <div class="font-semibold text-slate-800 text-xs">{{ $transaction->category ?: 'Uncategorized' }}</div>
+                                    @if ($transaction->note)
+                                        <div class="text-[11px] text-slate-500 mt-0.5">{{ $transaction->note }}</div>
+                                    @endif
+                                </td>
+                                <td class="py-2.5 px-3 whitespace-nowrap text-right font-bold align-top {{ $transaction->type === 'expense' ? 'text-rose-700' : 'text-emerald-700' }}">
+                                    {{ number_format($transaction->amount, 2) }}
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
+
+    <script>
+        function downloadPdf() {
+            const btn = document.getElementById('downloadPdfBtn');
+            const element = document.getElementById('reportContent');
+            btn.disabled = true;
+            btn.textContent = 'Generating PDF...';
+
+            const opt = {
+                margin: [8, 8, 8, 8],
+                filename: @json(\Illuminate\Support\Str::slug($account->name) . '-ledger-report.pdf'),
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                btn.disabled = false;
+                btn.textContent = '⬇ Download PDF';
+            });
+        }
+    </script>
 </body>
 
 </html>

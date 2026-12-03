@@ -49,6 +49,25 @@
             </div>
         @endif
 
+        @if (session('shared_link'))
+            <div class="mb-6 rounded-xl border border-indigo-200 bg-indigo-50 p-4">
+                <div class="text-xs font-bold uppercase tracking-wider text-indigo-700 mb-1">
+                    Shareable Snapshot Link Generated (Valid until {{ session('shared_expires') }})
+                </div>
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                    <input type="text" readonly value="{{ session('shared_link') }}" id="generatedShareLink"
+                        class="flex-1 rounded-lg border border-indigo-200 bg-white px-3 py-2 text-xs font-mono text-slate-800">
+                    <button type="button" onclick="navigator.clipboard.writeText(document.getElementById('generatedShareLink').value); this.textContent='Copied!';"
+                        class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition">
+                        Copy Link
+                    </button>
+                </div>
+                <p class="text-[11px] text-indigo-600 mt-1.5">
+                    Note: Anyone with this link can view this report until expiry, and any new entries added later will NOT be visible.
+                </p>
+            </div>
+        @endif
+
         @if ($errors->any())
             <div class="mb-6 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
                 <ul class="list-disc list-inside space-y-1">
@@ -231,6 +250,37 @@
                         class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
                         Reset
                     </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- Generate Time-Limited Share Link -->
+        <div class="rounded-xl border border-slate-200 bg-white p-5 mb-6 shadow-sm">
+            <form method="POST" action="{{ route('superadmin.other-transactions.share', $account) }}"
+                class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                @csrf
+                <input type="hidden" name="category" value="{{ $filters['category'] }}">
+                <input type="hidden" name="month" value="{{ $filters['month'] }}">
+                <input type="hidden" name="from_date" value="{{ $filters['from_date'] }}">
+                <input type="hidden" name="to_date" value="{{ $filters['to_date'] }}">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900">Share Snapshot Report Link</h2>
+                    <p class="text-xs text-slate-500">Generate a time-limited link for the current filtered report. New entries added later will remain hidden.</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <select name="duration_hours"
+                        class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none">
+                        <option value="1">1 Hour</option>
+                        <option value="6">6 Hours</option>
+                        <option value="24" selected>24 Hours</option>
+                        <option value="72">3 Days</option>
+                        <option value="168">7 Days</option>
+                        <option value="720">30 Days</option>
+                    </select>
+                    <button type="submit"
+                        class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition whitespace-nowrap">
+                        🔗 Generate Share Link
+                    </button>
                 </div>
             </form>
         </div>
