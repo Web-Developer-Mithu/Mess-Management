@@ -171,3 +171,4 @@ class WriterPortalController extends Controller
         return view('writer.public', compact('profile', 'books', 'writings'));
     }
 }
+

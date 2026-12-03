@@ -32,3 +32,4 @@ class WriterProfile extends Model
         return $this->hasMany(WriterPost::class);
     }
 }
+

@@ -34,3 +34,4 @@ class WriterPost extends Model
         return $this->belongsTo(WriterProfile::class, 'writer_profile_id');
     }
 }
+
