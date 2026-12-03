@@ -339,13 +339,15 @@
                 </button>
             </div>
 
-            <!-- Direct APK Download Button -->
-            <div class="mt-3">
-                <a href="{{ asset('mess-manager.apk') }}" download="Mess-Manager.apk"
-                    class="w-full flex items-center justify-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-4 py-2.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500 hover:text-white transition">
-                    📥 Android App ডাউনলোড করুন (.apk)
-                </a>
-            </div>
+            <!-- Direct APK Download Button (shown when mess-manager.apk exists) -->
+            @if (file_exists(public_path('mess-manager.apk')))
+                <div class="mt-3">
+                    <a href="{{ asset('mess-manager.apk') }}" download="Mess-Manager.apk"
+                        class="w-full flex items-center justify-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-4 py-2.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500 hover:text-white transition">
+                        📥 Android App ডাউনলোড করুন (.apk)
+                    </a>
+                </div>
+            @endif
         </div>
 
         <p class="text-center text-xs text-neutral-600 mt-6 font-medium">
