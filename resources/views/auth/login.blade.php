@@ -13,6 +13,8 @@
     <meta name="application-name" content="{{ $brandName }}">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/pwa-icon.svg">
     <meta name="apple-mobile-web-app-title" content="{{ $brandName }}">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="{{ route('pwa.webmanifest') }}?v={{ optional($siteBrand->updated_at)->timestamp ?? time() }}">
@@ -319,12 +321,48 @@
                     </button>
                 </div>
             </form>
+
+            <!-- PWA Install Button -->
+            <div id="pwaInstallWrapper" class="mt-4 pt-4 border-t border-white/10 hidden">
+                <button type="button" id="pwaInstallBtn"
+                    class="w-full flex items-center justify-center gap-2 rounded-xl border border-indigo-400/40 bg-indigo-500/20 px-4 py-2.5 text-xs font-bold text-indigo-200 hover:bg-indigo-500 hover:text-white transition">
+                    📱 ফোনে অ্যাপ ইন্সটল করুন (Install Web App)
+                </button>
+            </div>
         </div>
 
         <p class="text-center text-xs text-neutral-600 mt-6 font-medium">
             &copy; {{ date('Y') }} {{ $brandName }}. All rights reserved.
         </p>
     </div>
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js').catch(() => {});
+            });
+        }
+
+        let deferredPrompt = null;
+        const installWrapper = document.getElementById('pwaInstallWrapper');
+        const installBtn = document.getElementById('pwaInstallBtn');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installWrapper.classList.remove('hidden');
+        });
+
+        if (installBtn) {
+            installBtn.addEventListener('click', async () => {
+                if (!deferredPrompt) return;
+                deferredPrompt.prompt();
+                await deferredPrompt.userChoice;
+                deferredPrompt = null;
+                installWrapper.classList.add('hidden');
+            });
+        }
+    </script>
 </body>
 
 </html>
