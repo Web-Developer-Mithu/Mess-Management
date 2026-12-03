@@ -28,3 +28,4 @@ class OtherPartyReportShare extends Model
         return $this->belongsTo(OtherPartyAccount::class, 'other_party_account_id');
     }
 }
+
