@@ -177,14 +177,14 @@
 
                 <!-- Transactions Table -->
                 <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-700 mb-2.5">Detailed Transactions</h2>
-                <table class="w-full text-left text-sm border-collapse border border-slate-200">
+                <table class="w-full table-fixed text-left text-sm border-collapse border border-slate-200">
                     <thead>
                         <tr class="bg-slate-800 text-xs font-semibold uppercase text-white">
-                            <th class="py-2.5 px-3">#</th>
-                            <th class="py-2.5 px-3">Date</th>
-                            <th class="py-2.5 px-3">Type</th>
-                            <th class="py-2.5 px-3">Category &amp; Note</th>
-                            <th class="py-2.5 px-3 text-right">Amount (৳)</th>
+                            <th class="w-[6%] py-2 px-2.5">#</th>
+                            <th class="w-[15%] py-2 px-2.5">Date</th>
+                            <th class="w-[13%] py-2 px-2.5">Type</th>
+                            <th class="w-[50%] py-2 px-2.5">Category &amp; Note</th>
+                            <th class="w-[16%] py-2 px-2.5 text-right">Amount (৳)</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200">
@@ -251,7 +251,7 @@
                 image: { type: 'jpeg', quality: 0.98 },
                 html2canvas: { scale: 2, useCORS: true },
                 jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+                pagebreak: { mode: ['css', 'legacy'] }
             };
 
             html2pdf().set(opt).from(element).save().then(() => {
