@@ -178,7 +178,7 @@
                             default => null,
                         };
                     @endphp
-                    <div class="rounded-2xl bg-white border border-stone-200 overflow-hidden shadow-sm hover:shadow-lg hover:border-amber-300 transition flex flex-col justify-between">
+                    <div class="rounded-2xl bg-white border border-amber-200/70 overflow-hidden shadow-md hover:shadow-2xl hover:-translate-y-1.5 hover:border-amber-400 transition-all duration-300 flex flex-col justify-between group">
                         @if ($cover)
                             <div class="h-56 w-full overflow-hidden bg-stone-100">
                                 <img src="{{ $cover }}" alt="{{ $book->title }}" class="w-full h-full object-cover hover:scale-105 transition duration-500">
@@ -197,7 +197,7 @@
                                 <span>লেখক: {{ $profile->name }}</span>
                                 <button type="button"
                                     onclick="openReaderModal({{ json_encode($book->title) }}, {{ json_encode($book->category ?: 'কাব্যগ্রন্থ') }}, {{ json_encode($book->content) }})"
-                                    class="text-amber-700 hover:underline">
+                                    class="rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-amber-800 font-semibold hover:bg-amber-700 hover:text-white transition">
                                     বিস্তারিত →
                                 </button>
                             </div>
@@ -218,20 +218,23 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 @foreach ($writings as $writing)
-                    <article class="rounded-2xl bg-[#FAF6EE] border border-amber-200/70 p-6 flex flex-col justify-between hover:shadow-md transition">
+                    <article class="relative rounded-2xl bg-gradient-to-br from-white via-[#FAF6EE] to-amber-50/60 border border-amber-200/80 p-6 shadow-sm hover:shadow-xl hover:-translate-y-1.5 hover:border-amber-400 transition-all duration-300 flex flex-col justify-between">
                         <div>
-                            <span class="inline-block rounded-full bg-amber-100 px-3 py-0.5 text-[11px] font-semibold text-amber-900 mb-3">
-                                {{ $writing->category ?: ucfirst($writing->type) }}
-                            </span>
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="inline-block rounded-full bg-amber-100/90 border border-amber-200 px-3 py-0.5 text-[11px] font-semibold text-amber-900">
+                                    {{ $writing->category ?: ucfirst($writing->type) }}
+                                </span>
+                                <span class="text-amber-300 text-2xl font-serif leading-none select-none">❝</span>
+                            </div>
                             <h3 class="text-xl font-bold text-stone-900 mb-3">{{ $writing->title }}</h3>
                             <div class="text-sm text-stone-700 leading-relaxed whitespace-pre-line line-clamp-6">
                                 {{ $writing->content }}
                             </div>
                         </div>
-                        <div class="mt-4 pt-3 border-t border-amber-200/50">
+                        <div class="mt-5 pt-3 border-t border-amber-200/60 flex justify-end">
                             <button type="button"
                                 onclick="openReaderModal({{ json_encode($writing->title) }}, {{ json_encode($writing->category ?: ucfirst($writing->type)) }}, {{ json_encode($writing->content) }})"
-                                class="text-xs font-bold text-amber-800 hover:text-rose-700 transition">
+                                class="rounded-full bg-stone-900 px-4 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 transition shadow-xs">
                                 সম্পূর্ণ পড়ুন →
                             </button>
                         </div>
