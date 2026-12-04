@@ -299,22 +299,51 @@
     </section>
 
     <!-- Contact & Footer -->
-    <footer id="contact" class="bg-stone-900 text-stone-300 py-12 px-4 sm:px-6">
-        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
-            <div>
-                <h3 class="text-xl font-bold text-white">{{ $profile->name }}</h3>
-                <p class="text-xs text-stone-400 mt-1">কবি ও লেখক · {{ $profile->location ?: 'বাংলাদেশ' }}</p>
-                @if ($profile->email)
-                    <p class="text-xs text-amber-400 mt-2">✉️ {{ $profile->email }}</p>
-                @endif
-            </div>
-            <div class="text-xs text-stone-400 text-left sm:text-right space-y-1">
-                <div>&copy; {{ date('Y') }} {{ $profile->name }}। সর্বস্বত্ব সংরক্ষিত।</div>
+    <footer id="contact" class="relative bg-stone-950 text-stone-300">
+        <div class="h-1 w-full bg-gradient-to-r from-amber-500 via-rose-500 to-indigo-500"></div>
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-12">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 pb-10 border-b border-white/10">
                 <div>
-                    Developed By :
+                    <div class="flex items-center gap-3">
+                        <img src="{{ $profile->avatar_path ? asset('storage/' . $profile->avatar_path) : asset('images/writer/author.jpg') }}"
+                            alt="{{ $profile->name }}" class="w-12 h-12 rounded-full object-cover border-2 border-amber-500">
+                        <div>
+                            <h3 class="text-lg font-bold text-white">{{ $profile->name }}</h3>
+                            <p class="text-xs text-amber-400">কবি ও লেখক · {{ $profile->location ?: 'বাংলাদেশ' }}</p>
+                        </div>
+                    </div>
+                    @if ($profile->email)
+                        <p class="text-xs text-stone-400 mt-4">✉️ {{ $profile->email }}</p>
+                    @endif
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-3">দ্রুত লিংক</h4>
+                    <ul class="grid grid-cols-2 gap-2 text-xs text-stone-400">
+                        <li><a href="#home" class="hover:text-white transition">হোম</a></li>
+                        <li><a href="#about" class="hover:text-white transition">পরিচিতি</a></li>
+                        <li><a href="#books" class="hover:text-white transition">বইসমূহ</a></li>
+                        <li><a href="#writings" class="hover:text-white transition">কবিতা ও লেখা</a></li>
+                        <li><a href="#gallery" class="hover:text-white transition">গ্যালারি</a></li>
+                        <li><a href="#achievements" class="hover:text-white transition">পাঠক মতামত</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-3">সাহিত্য ভাবনা</h4>
+                    <p class="text-xs text-stone-400 italic leading-relaxed">
+                        "{{ $profile->quote ?: 'শব্দই আমার অস্ত্র, কবিতাই আমার যুদ্ধ — মানবতার পক্ষে।' }}"
+                    </p>
+                </div>
+            </div>
+
+            <div class="pt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 text-xs text-stone-400">
+                <div>&copy; {{ date('Y') }} {{ $profile->name }}। সর্বস্বত্ব সংরক্ষিত।</div>
+                <div class="inline-flex items-center gap-2 rounded-full bg-white/5 border border-white/10 px-4 py-1.5">
+                    <span>Developed By :</span>
                     <a href="https://www.facebook.com/Try.to.be.a.rainbow.in.someones.cloud.M2" target="_blank" rel="noopener noreferrer"
-                        class="font-semibold text-amber-400 hover:text-amber-300 underline">
-                        Md. Mithu Rahman
+                        class="font-semibold text-amber-400 hover:text-amber-300 transition">
+                        Md. Mithu Rahman ↗
                     </a>
                 </div>
             </div>
