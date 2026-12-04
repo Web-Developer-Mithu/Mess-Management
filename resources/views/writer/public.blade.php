@@ -21,9 +21,8 @@
     <header class="sticky top-0 z-40 bg-[#FAF6EE]/95 backdrop-blur-md border-b border-amber-200/60">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
             <a href="#home" class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-600 via-orange-600 to-rose-700 text-white flex items-center justify-center font-bold text-lg shadow-md">
-                    {{ mb_substr($profile->name, 0, 1) }}
-                </div>
+                <img src="{{ asset('images/writer/author.jpg') }}" alt="{{ $profile->name }}"
+                    class="w-10 h-10 rounded-full object-cover border-2 border-amber-500 shadow-sm">
                 <div>
                     <div class="text-base font-bold text-stone-900 leading-tight">{{ $profile->name }}</div>
                     <div class="text-[11px] text-amber-700 font-semibold">কবি ও লেখক</div>
@@ -65,6 +64,10 @@
     <!-- Hero Section -->
     <section id="home" class="relative overflow-hidden py-14 sm:py-24 px-4 sm:px-6 bg-gradient-to-b from-amber-50/80 via-[#FAF6EE] to-[#FAF6EE]">
         <div class="max-w-5xl mx-auto text-center">
+            <div class="mb-6 flex justify-center">
+                <img src="{{ asset('images/writer/author.jpg') }}" alt="{{ $profile->name }}"
+                    class="w-32 h-32 sm:w-40 sm:h-40 rounded-full object-cover border-4 border-white shadow-xl ring-4 ring-amber-200/80">
+            </div>
             <span class="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-100 to-rose-100 border border-amber-200 px-4 py-1 text-xs font-semibold text-amber-900 mb-5 shadow-xs">
                 ✨ বাংলাদেশের সৃজনশীল কলম • ২০২৬ প্রথম আলো ফিচার্ড
             </span>
@@ -167,22 +170,37 @@
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 @foreach ($books as $book)
-                    <div class="rounded-2xl bg-white border border-stone-200 p-6 shadow-sm hover:shadow-lg hover:border-amber-300 transition flex flex-col justify-between">
-                        <div>
-                            <div class="flex items-center justify-between text-xs font-semibold text-amber-700 mb-3">
-                                <span class="rounded-full bg-amber-50 px-2.5 py-0.5 border border-amber-200">{{ $book->category ?: 'কাব্যগ্রন্থ' }}</span>
-                                <span>{{ $book->published_year }}</span>
+                    @php
+                        $cover = match (true) {
+                            str_contains($book->title, 'পানি') => asset('images/writer/book-pani.jpg'),
+                            str_contains($book->title, 'পর জনম') => asset('images/writer/book-por.jpg'),
+                            str_contains($book->title, 'তোমার স্বপ্নে') => asset('images/writer/book-toma.jpg'),
+                            default => null,
+                        };
+                    @endphp
+                    <div class="rounded-2xl bg-white border border-stone-200 overflow-hidden shadow-sm hover:shadow-lg hover:border-amber-300 transition flex flex-col justify-between">
+                        @if ($cover)
+                            <div class="h-56 w-full overflow-hidden bg-stone-100">
+                                <img src="{{ $cover }}" alt="{{ $book->title }}" class="w-full h-full object-cover hover:scale-105 transition duration-500">
                             </div>
-                            <h3 class="text-xl font-bold text-stone-900 mb-2">{{ $book->title }}</h3>
-                            <p class="text-sm text-stone-600 leading-relaxed">{{ $book->content }}</p>
-                        </div>
-                        <div class="mt-5 pt-4 border-t border-stone-100 flex items-center justify-between text-xs font-semibold text-stone-500">
-                            <span>লেখক: {{ $profile->name }}</span>
-                            <button type="button"
-                                onclick="openReaderModal({{ json_encode($book->title) }}, {{ json_encode($book->category ?: 'কাব্যগ্রন্থ') }}, {{ json_encode($book->content) }})"
-                                class="text-amber-700 hover:underline">
-                                বিস্তারিত →
-                            </button>
+                        @endif
+                        <div class="p-6 flex-1 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between text-xs font-semibold text-amber-700 mb-3">
+                                    <span class="rounded-full bg-amber-50 px-2.5 py-0.5 border border-amber-200">{{ $book->category ?: 'কাব্যগ্রন্থ' }}</span>
+                                    <span>{{ $book->published_year }}</span>
+                                </div>
+                                <h3 class="text-xl font-bold text-stone-900 mb-2">{{ $book->title }}</h3>
+                                <p class="text-sm text-stone-600 leading-relaxed">{{ $book->content }}</p>
+                            </div>
+                            <div class="mt-5 pt-4 border-t border-stone-100 flex items-center justify-between text-xs font-semibold text-stone-500">
+                                <span>লেখক: {{ $profile->name }}</span>
+                                <button type="button"
+                                    onclick="openReaderModal({{ json_encode($book->title) }}, {{ json_encode($book->category ?: 'কাব্যগ্রন্থ') }}, {{ json_encode($book->content) }})"
+                                    class="text-amber-700 hover:underline">
+                                    বিস্তারিত →
+                                </button>
+                            </div>
                         </div>
                     </div>
                 @endforeach
@@ -218,6 +236,32 @@
                             </button>
                         </div>
                     </article>
+                @endforeach
+            </div>
+        </div>
+    </section>
+
+    <!-- Photo Gallery -->
+    <section id="gallery" class="py-16 px-4 sm:px-6">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center mb-10">
+                <div class="text-xs font-bold uppercase tracking-wider text-amber-700">ছবির গল্প</div>
+                <h2 class="text-3xl font-bold text-stone-900 mt-1">আলোকচিত্র গ্যালারি</h2>
+                <p class="text-sm text-stone-500 mt-1">স্মৃতির আলোয় ধরে রাখা মুহূর্তগুলো।</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                @foreach ([
+                    ['img' => 'images/writer/slide-1.jpg', 'title' => 'সাহিত্য অনুষ্ঠান'],
+                    ['img' => 'images/writer/slide-2.jpg', 'title' => 'বইমেলা'],
+                    ['img' => 'images/writer/slide-3.jpg', 'title' => 'লেখকের মুহূর্ত'],
+                ] as $item)
+                    <div class="rounded-2xl overflow-hidden bg-white border border-stone-200 shadow-sm group">
+                        <div class="h-60 overflow-hidden">
+                            <img src="{{ asset($item['img']) }}" alt="{{ $item['title'] }}"
+                                class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                        </div>
+                        <div class="p-4 text-center text-sm font-bold text-stone-800">{{ $item['title'] }}</div>
+                    </div>
                 @endforeach
             </div>
         </div>
