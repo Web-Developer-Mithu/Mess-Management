@@ -62,8 +62,10 @@
     </header>
 
     <!-- Hero Section -->
-    <section id="home" class="relative overflow-hidden py-14 sm:py-24 px-4 sm:px-6 bg-gradient-to-b from-amber-50/80 via-[#FAF6EE] to-[#FAF6EE]">
-        <div class="max-w-5xl mx-auto text-center">
+    <section id="home" class="relative overflow-hidden py-14 sm:py-24 px-4 sm:px-6 bg-cover bg-center"
+        style="background-image: url('{{ asset('images/writer/hero-bg.jpg') }}');">
+        <div class="absolute inset-0 bg-gradient-to-b from-[#FAF6EE]/88 via-[#FAF6EE]/82 to-[#FAF6EE]"></div>
+        <div class="relative z-10 max-w-5xl mx-auto text-center">
             <div class="mb-6 flex justify-center">
                 <img src="{{ $profile->avatar_path ? asset('storage/' . $profile->avatar_path) : asset('images/writer/author.jpg') }}" alt="{{ $profile->name }}"
                     class="w-32 h-32 sm:w-40 sm:h-40 rounded-full object-cover border-4 border-white shadow-xl ring-4 ring-amber-200/80">
