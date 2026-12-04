@@ -7,12 +7,12 @@
     <title>Ledger Report — {{ $account->name }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
         body {
-            font-family: 'Inter', 'Noto Serif Bengali', 'Nikosh', 'NikoshBAN', system-ui, -apple-system, sans-serif;
+            font-family: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
         }
@@ -207,7 +207,7 @@
                                 <td class="py-1.5 px-1.5 sm:px-2.5 align-top break-words">
                                     <div class="font-semibold text-slate-800 text-[10px] sm:text-[11px]">{{ $transaction->category ?: 'Uncategorized' }}</div>
                                     @if ($transaction->note)
-                                        <div class="text-[9px] sm:text-[10px] text-slate-500 leading-tight mt-0.5">{{ $transaction->note }}</div>
+                                        <div class="text-[11px] sm:text-xs text-slate-600 leading-relaxed mt-0.5">{{ $transaction->note }}</div>
                                     @endif
                                 </td>
                                 <td class="py-1.5 px-1.5 sm:px-2.5 whitespace-nowrap text-right font-bold align-top text-[11px] sm:text-xs {{ $transaction->type === 'expense' ? 'text-rose-700' : 'text-emerald-700' }}">
