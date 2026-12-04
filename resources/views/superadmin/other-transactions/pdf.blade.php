@@ -38,15 +38,8 @@
     </style>
 </head>
 
-<body class="{{ !empty($isShared) ? 'bg-[#525659] m-0 p-0 overflow-hidden' : 'bg-slate-100 text-slate-900 antialiased py-8 px-4' }}">
-    @if (!empty($isShared))
-        <div id="pdfLoadingScreen" class="fixed inset-0 z-50 bg-[#525659] flex flex-col items-center justify-center text-white gap-3">
-            <div class="w-10 h-10 border-4 border-white/30 border-t-white rounded-full animate-spin"></div>
-            <div class="text-sm font-semibold">Loading PDF Report...</div>
-        </div>
-        <iframe id="pdfViewerFrame" class="w-screen h-screen border-0 hidden"></iframe>
-    @endif
-    <div class="{{ !empty($isShared) ? 'fixed -left-[9999px] top-0 w-[210mm]' : 'max-w-4xl mx-auto' }}">
+<body class="{{ !empty($isShared) ? 'bg-[#525659] text-slate-900 antialiased py-6 px-3 sm:px-6' : 'bg-slate-100 text-slate-900 antialiased py-8 px-4' }}">
+    <div class="{{ !empty($isShared) ? 'max-w-[210mm] mx-auto' : 'max-w-4xl mx-auto' }}">
         <!-- Action Bar -->
         <div class="no-print flex flex-wrap items-center justify-between gap-3 mb-5">
             @if (empty($isShared))
@@ -276,27 +269,6 @@
                 btn.textContent = '⬇ Download PDF';
             });
         }
-
-        @if (!empty($isShared))
-            window.addEventListener('load', () => {
-                const element = document.getElementById('reportContent');
-                const opt = {
-                    margin: [6, 6, 6, 6],
-                    filename: @json(\Illuminate\Support\Str::slug($account->name) . '-ledger-report.pdf'),
-                    image: { type: 'jpeg', quality: 0.98 },
-                    html2canvas: { scale: 2, useCORS: true },
-                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-                    pagebreak: { mode: ['css', 'legacy'] }
-                };
-                html2pdf().set(opt).from(element).outputPdf('bloburl').then((pdfUrl) => {
-                    const frame = document.getElementById('pdfViewerFrame');
-                    const loader = document.getElementById('pdfLoadingScreen');
-                    frame.src = pdfUrl + (@json(empty($allowDownload)) ? '#toolbar=0&navpanes=0' : '');
-                    frame.classList.remove('hidden');
-                    loader.classList.add('hidden');
-                });
-            });
-        @endif
     </script>
 </body>
 
