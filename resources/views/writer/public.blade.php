@@ -16,17 +16,17 @@
     </style>
 </head>
 
-<body class="bg-[#FAF7F2] text-stone-800 antialiased selection:bg-amber-200 selection:text-stone-900">
+<body class="bg-[#FAF6EE] text-stone-800 antialiased selection:bg-amber-200 selection:text-stone-900">
     <!-- Navbar -->
-    <header class="sticky top-0 z-40 bg-[#FAF7F2]/90 backdrop-blur-md border-b border-stone-200/80">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+    <header class="sticky top-0 z-40 bg-[#FAF6EE]/95 backdrop-blur-md border-b border-amber-200/60">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
             <a href="#home" class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-600 to-rose-700 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-600 via-orange-600 to-rose-700 text-white flex items-center justify-center font-bold text-lg shadow-md">
                     {{ mb_substr($profile->name, 0, 1) }}
                 </div>
                 <div>
                     <div class="text-base font-bold text-stone-900 leading-tight">{{ $profile->name }}</div>
-                    <div class="text-[11px] text-amber-700 font-medium">কবি ও লেখক</div>
+                    <div class="text-[11px] text-amber-700 font-semibold">কবি ও লেখক</div>
                 </div>
             </a>
 
@@ -35,22 +35,38 @@
                 <a href="#about" class="hover:text-amber-700 transition">পরিচিতি</a>
                 <a href="#books" class="hover:text-amber-700 transition">বইসমূহ</a>
                 <a href="#writings" class="hover:text-amber-700 transition">কবিতা ও লেখা</a>
-                <a href="#achievements" class="hover:text-amber-700 transition">অর্জন</a>
+                <a href="#achievements" class="hover:text-amber-700 transition">পাঠক মতামত</a>
                 <a href="#contact" class="hover:text-amber-700 transition">যোগাযোগ</a>
             </nav>
 
-            <a href="{{ route('login') }}"
-                class="rounded-full bg-stone-900 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-700 transition">
-                Writer Login
-            </a>
+            <div class="flex items-center gap-2">
+                <a href="{{ route('login') }}"
+                    class="rounded-full bg-stone-900 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-700 transition shadow-xs">
+                    Writer Login
+                </a>
+                <button type="button" onclick="document.getElementById('mobileNav').classList.toggle('hidden')"
+                    class="md:hidden rounded-xl bg-amber-100/80 p-2 text-stone-800">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div id="mobileNav" class="hidden md:hidden border-t border-amber-200/60 bg-white px-4 py-3 space-y-2 text-sm font-semibold text-stone-700">
+            <a href="#home" class="block py-1.5">হোম</a>
+            <a href="#about" class="block py-1.5">পরিচিতি</a>
+            <a href="#books" class="block py-1.5">বইসমূহ</a>
+            <a href="#writings" class="block py-1.5">কবিতা ও লেখা</a>
+            <a href="#achievements" class="block py-1.5">পাঠক মতামত</a>
+            <a href="#contact" class="block py-1.5">যোগাযোগ</a>
         </div>
     </header>
 
     <!-- Hero Section -->
-    <section id="home" class="relative overflow-hidden py-16 sm:py-24 px-4 sm:px-6">
+    <section id="home" class="relative overflow-hidden py-14 sm:py-24 px-4 sm:px-6 bg-gradient-to-b from-amber-50/80 via-[#FAF6EE] to-[#FAF6EE]">
         <div class="max-w-5xl mx-auto text-center">
-            <span class="inline-block rounded-full bg-amber-100 border border-amber-200 px-4 py-1 text-xs font-semibold text-amber-800 mb-5">
-                বাংলাদেশের সৃজনশীল কলম • ২০২৬ প্রথম আলো ফিচার্ড
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-100 to-rose-100 border border-amber-200 px-4 py-1 text-xs font-semibold text-amber-900 mb-5 shadow-xs">
+                ✨ বাংলাদেশের সৃজনশীল কলম • ২০২৬ প্রথম আলো ফিচার্ড
             </span>
             <h1 class="text-4xl sm:text-6xl font-bold text-stone-900 tracking-tight leading-tight">
                 {{ $profile->name }}
@@ -59,38 +75,38 @@
                 {{ $profile->tagline }}
             </p>
             @if ($profile->quote)
-                <blockquote class="mt-6 text-lg sm:text-xl font-semibold italic text-amber-800">
+                <blockquote class="mt-6 inline-block rounded-2xl bg-white/80 border border-amber-200/80 px-6 py-3 text-base sm:text-xl font-semibold italic text-amber-900 shadow-xs">
                     "{{ $profile->quote }}"
                 </blockquote>
             @endif
 
             <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
                 <a href="#books"
-                    class="rounded-full bg-amber-700 px-6 py-3 text-sm font-semibold text-white shadow-md hover:bg-amber-800 transition">
-                    বইসমূহ দেখুন
+                    class="rounded-full bg-gradient-to-r from-amber-700 to-rose-700 px-7 py-3 text-sm font-semibold text-white shadow-md hover:opacity-95 transition">
+                    📚 বইসমূহ দেখুন
                 </a>
                 <a href="#writings"
-                    class="rounded-full border border-stone-300 bg-white px-6 py-3 text-sm font-semibold text-stone-800 hover:border-amber-600 hover:text-amber-800 transition">
-                    কবিতা পড়ুন →
+                    class="rounded-full border border-stone-300 bg-white px-7 py-3 text-sm font-semibold text-stone-800 hover:border-amber-600 hover:text-amber-800 transition shadow-xs">
+                    ✍️ কবিতা পড়ুন →
                 </a>
             </div>
 
             <!-- Stats -->
-            <div class="mt-14 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-3xl mx-auto">
-                <div class="rounded-2xl bg-white border border-stone-200/80 p-4 shadow-xs">
+            <div class="mt-12 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-3xl mx-auto">
+                <div class="rounded-2xl bg-white border border-amber-200/70 p-4 shadow-sm">
                     <div class="text-2xl font-bold text-amber-700">{{ $books->count() }}+</div>
                     <div class="text-xs text-stone-500 mt-1">প্রকাশিত বই</div>
                 </div>
-                <div class="rounded-2xl bg-white border border-stone-200/80 p-4 shadow-xs">
-                    <div class="text-2xl font-bold text-amber-700">৭+</div>
+                <div class="rounded-2xl bg-white border border-amber-200/70 p-4 shadow-sm">
+                    <div class="text-2xl font-bold text-rose-700">৭+</div>
                     <div class="text-xs text-stone-500 mt-1">বছরের যাত্রা</div>
                 </div>
-                <div class="rounded-2xl bg-white border border-stone-200/80 p-4 shadow-xs">
-                    <div class="text-2xl font-bold text-amber-700">হাজার+</div>
+                <div class="rounded-2xl bg-white border border-amber-200/70 p-4 shadow-sm">
+                    <div class="text-2xl font-bold text-emerald-700">হাজার+</div>
                     <div class="text-xs text-stone-500 mt-1">পাঠকের ভালোবাসা</div>
                 </div>
-                <div class="rounded-2xl bg-white border border-stone-200/80 p-4 shadow-xs">
-                    <div class="text-2xl font-bold text-amber-700">২০২৬</div>
+                <div class="rounded-2xl bg-white border border-amber-200/70 p-4 shadow-sm">
+                    <div class="text-2xl font-bold text-indigo-700">২০২৬</div>
                     <div class="text-xs text-stone-500 mt-1">প্রথম আলো ফিচার্ড</div>
                 </div>
             </div>
@@ -108,12 +124,12 @@
                 </div>
                 <div class="mt-6 flex flex-wrap gap-2">
                     @foreach (['কবিতা', 'ছোট গল্প', 'প্রবন্ধ', 'সাহিত্য সমালোচনা', 'বাংলা সাহিত্য', 'দেশপ্রেম'] as $tag)
-                        <span class="rounded-full bg-stone-100 border border-stone-200 px-3 py-1 text-xs font-medium text-stone-700">{{ $tag }}</span>
+                        <span class="rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-xs font-medium text-amber-900">{{ $tag }}</span>
                     @endforeach
                 </div>
             </div>
 
-            <div class="rounded-2xl bg-[#FAF7F2] border border-stone-200 p-6 space-y-4">
+            <div class="rounded-2xl bg-gradient-to-br from-[#FAF6EE] to-amber-50/40 border border-amber-200/80 p-6 space-y-4 shadow-xs">
                 <h3 class="text-lg font-bold text-stone-900">সাহিত্য যাত্রা (২০১৯ - ২০২৬)</h3>
                 <div class="space-y-3 text-xs sm:text-sm">
                     <div class="border-l-2 border-amber-600 pl-3">
@@ -151,17 +167,22 @@
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 @foreach ($books as $book)
-                    <div class="rounded-2xl bg-white border border-stone-200 p-6 shadow-sm hover:shadow-md hover:border-amber-300 transition flex flex-col justify-between">
+                    <div class="rounded-2xl bg-white border border-stone-200 p-6 shadow-sm hover:shadow-lg hover:border-amber-300 transition flex flex-col justify-between">
                         <div>
                             <div class="flex items-center justify-between text-xs font-semibold text-amber-700 mb-3">
-                                <span>{{ $book->category ?: 'কাব্যগ্রন্থ' }}</span>
+                                <span class="rounded-full bg-amber-50 px-2.5 py-0.5 border border-amber-200">{{ $book->category ?: 'কাব্যগ্রন্থ' }}</span>
                                 <span>{{ $book->published_year }}</span>
                             </div>
                             <h3 class="text-xl font-bold text-stone-900 mb-2">{{ $book->title }}</h3>
                             <p class="text-sm text-stone-600 leading-relaxed">{{ $book->content }}</p>
                         </div>
-                        <div class="mt-5 pt-4 border-t border-stone-100 text-xs font-semibold text-stone-500">
-                            লেখক: {{ $profile->name }}
+                        <div class="mt-5 pt-4 border-t border-stone-100 flex items-center justify-between text-xs font-semibold text-stone-500">
+                            <span>লেখক: {{ $profile->name }}</span>
+                            <button type="button"
+                                onclick="openReaderModal({{ json_encode($book->title) }}, {{ json_encode($book->category ?: 'কাব্যগ্রন্থ') }}, {{ json_encode($book->content) }})"
+                                class="text-amber-700 hover:underline">
+                                বিস্তারিত →
+                            </button>
                         </div>
                     </div>
                 @endforeach
@@ -179,15 +200,22 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 @foreach ($writings as $writing)
-                    <article class="rounded-2xl bg-[#FAF7F2] border border-stone-200 p-6 flex flex-col justify-between">
+                    <article class="rounded-2xl bg-[#FAF6EE] border border-amber-200/70 p-6 flex flex-col justify-between hover:shadow-md transition">
                         <div>
-                            <span class="inline-block rounded-full bg-amber-100 px-3 py-0.5 text-[11px] font-semibold text-amber-800 mb-3">
+                            <span class="inline-block rounded-full bg-amber-100 px-3 py-0.5 text-[11px] font-semibold text-amber-900 mb-3">
                                 {{ $writing->category ?: ucfirst($writing->type) }}
                             </span>
                             <h3 class="text-xl font-bold text-stone-900 mb-3">{{ $writing->title }}</h3>
-                            <div class="text-sm text-stone-700 leading-relaxed whitespace-pre-line">
+                            <div class="text-sm text-stone-700 leading-relaxed whitespace-pre-line line-clamp-6">
                                 {{ $writing->content }}
                             </div>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-amber-200/50">
+                            <button type="button"
+                                onclick="openReaderModal({{ json_encode($writing->title) }}, {{ json_encode($writing->category ?: ucfirst($writing->type)) }}, {{ json_encode($writing->content) }})"
+                                class="text-xs font-bold text-amber-800 hover:text-rose-700 transition">
+                                সম্পূর্ণ পড়ুন →
+                            </button>
                         </div>
                     </article>
                 @endforeach
@@ -238,7 +266,38 @@
             </div>
         </div>
     </footer>
+
+    <!-- Reader Modal -->
+    <div id="readerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-950/60 backdrop-blur-xs p-4">
+        <div class="w-full max-w-2xl max-h-[85vh] flex flex-col rounded-2xl bg-[#FAF6EE] border border-amber-200 shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-white border-b border-amber-200/70 flex items-center justify-between">
+                <div>
+                    <span id="rm_category" class="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900"></span>
+                    <h3 id="rm_title" class="text-xl font-bold text-stone-900 mt-1"></h3>
+                </div>
+                <button type="button" onclick="closeReaderModal()" class="rounded-full bg-stone-100 w-8 h-8 flex items-center justify-center text-stone-600 hover:bg-stone-200 text-lg">&times;</button>
+            </div>
+            <div class="p-6 overflow-y-auto">
+                <div id="rm_content" class="text-base text-stone-800 leading-loose whitespace-pre-line"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openReaderModal(title, category, content) {
+            document.getElementById('rm_title').textContent = title;
+            document.getElementById('rm_category').textContent = category;
+            document.getElementById('rm_content').textContent = content;
+            const m = document.getElementById('readerModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+        function closeReaderModal() {
+            const m = document.getElementById('readerModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+    </script>
 </body>
 
 </html>
-

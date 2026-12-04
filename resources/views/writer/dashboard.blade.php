@@ -14,7 +14,7 @@
     </style>
 </head>
 
-<body class="min-h-screen bg-stone-50 text-stone-800 antialiased">
+<body class="min-h-screen bg-stone-50 text-stone-800 antialiased pb-20 sm:pb-8">
     <!-- Top Bar -->
     <header class="sticky top-0 z-20 bg-white border-b border-stone-200 px-4 sm:px-6 py-3.5 shadow-xs">
         <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
@@ -68,7 +68,7 @@
         @endif
 
         <!-- Publish New Writing -->
-        <div class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
+        <div id="publishSection" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
             <h2 class="text-lg font-bold text-stone-900 mb-4">নতুন লেখা পাবলিশ করুন</h2>
             <form method="POST" action="{{ route('writer.posts.store') }}" class="space-y-4">
                 @csrf
@@ -112,7 +112,7 @@
         </div>
 
         <!-- Published Writings -->
-        <div class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
+        <div id="writingsSection" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
             <h2 class="text-lg font-bold text-stone-900 mb-4">আমার লেখাসমূহ ({{ $posts->count() }})</h2>
             <div class="space-y-4">
                 @foreach ($posts as $post)
@@ -145,7 +145,7 @@
         </div>
 
         <!-- Change Password -->
-        <div class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
+        <div id="passwordSection" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
             <h2 class="text-lg font-bold text-stone-900 mb-4">পাসওয়ার্ড পরিবর্তন করুন</h2>
             <form method="POST" action="{{ route('writer.password.update') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
                 @csrf
@@ -168,6 +168,26 @@
             </form>
         </div>
     </main>
+
+    <!-- Mobile App Bottom Navigation -->
+    <nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-stone-200 px-2 py-1.5 flex items-center justify-around shadow-lg">
+        <a href="#publishSection" class="flex flex-col items-center gap-0.5 px-3 py-1 text-amber-700 font-semibold text-[11px]">
+            <span>✍️</span>
+            <span>পাবলিশ</span>
+        </a>
+        <a href="#writingsSection" class="flex flex-col items-center gap-0.5 px-3 py-1 text-stone-600 font-semibold text-[11px]">
+            <span>📚</span>
+            <span>লেখাসমূহ</span>
+        </a>
+        <a href="{{ route('writer.public', $profile->slug) }}" target="_blank" class="flex flex-col items-center gap-0.5 px-3 py-1 text-emerald-700 font-semibold text-[11px]">
+            <span>🌐</span>
+            <span>ওয়েবসাইট</span>
+        </a>
+        <a href="#passwordSection" class="flex flex-col items-center gap-0.5 px-3 py-1 text-stone-600 font-semibold text-[11px]">
+            <span>🔑</span>
+            <span>পাসওয়ার্ড</span>
+        </a>
+    </nav>
 
     <!-- Edit Post Modal -->
     <div id="editPostModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/50 p-4">
