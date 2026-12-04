@@ -144,6 +144,53 @@
             </div>
         </div>
 
+        <!-- Update Profile -->
+        <div id="profileSection" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
+            <h2 class="text-lg font-bold text-stone-900 mb-4">প্রোফাইল তথ্য আপডেট করুন</h2>
+            <form method="POST" action="{{ route('writer.profile.update') }}" class="space-y-4">
+                @csrf
+                @method('PUT')
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-700 mb-1">নাম *</label>
+                        <input type="text" name="name" value="{{ old('name', $profile->name) }}" required
+                            class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-700 mb-1">ইমেইল</label>
+                        <input type="email" name="email" value="{{ old('email', $profile->email) }}"
+                            class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-700 mb-1">অবস্থান (Location)</label>
+                        <input type="text" name="location" value="{{ old('location', $profile->location) }}"
+                            class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-700 mb-1">পরিচিতি (Tagline)</label>
+                        <input type="text" name="tagline" value="{{ old('tagline', $profile->tagline) }}"
+                            class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-700 mb-1">প্রিয় উক্তি (Quote)</label>
+                        <input type="text" name="quote" value="{{ old('quote', $profile->quote) }}"
+                            class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-stone-700 mb-1">বিস্তারিত জীবনী (Bio)</label>
+                    <textarea name="bio" rows="4" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm">{{ old('bio', $profile->bio) }}</textarea>
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit" class="rounded-lg bg-amber-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-amber-700 transition">
+                        প্রোফাইল সেভ করুন
+                    </button>
+                </div>
+            </form>
+        </div>
+
         <!-- Change Password -->
         <div id="passwordSection" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
             <h2 class="text-lg font-bold text-stone-900 mb-4">পাসওয়ার্ড পরিবর্তন করুন</h2>
