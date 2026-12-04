@@ -148,7 +148,8 @@
                 @if ($categorySummary->isNotEmpty())
                     <div class="mb-7">
                         <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-700 mb-2.5">Category-wise Summary</h2>
-                        <table class="w-full text-left text-xs border-collapse border border-slate-200 rounded-lg overflow-hidden">
+                        <div class="overflow-x-auto rounded-lg border border-slate-200">
+                        <table class="w-full min-w-[480px] text-left text-xs border-collapse">
                             <thead class="bg-indigo-50 text-indigo-900 uppercase">
                                 <tr>
                                     <th class="py-2.5 px-3 border-b border-indigo-100">Category</th>
@@ -172,12 +173,14 @@
                                 @endforeach
                             </tbody>
                         </table>
+                        </div>
                     </div>
                 @endif
 
                 <!-- Transactions Table -->
                 <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-700 mb-2.5">Detailed Transactions</h2>
-                <table class="w-full table-fixed text-left text-sm border-collapse border border-slate-200">
+                <div class="overflow-x-auto rounded-lg border border-slate-200">
+                <table class="w-full min-w-[560px] table-fixed text-left text-sm border-collapse">
                     <thead>
                         <tr class="bg-slate-800 text-xs font-semibold uppercase text-white">
                             <th class="w-[6%] py-2 px-2.5">#</th>
@@ -214,6 +217,7 @@
                         @endforeach
                     </tbody>
                 </table>
+                </div>
 
                 <!-- Report Footer -->
                 <div class="avoid-break mt-6 pt-4 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
