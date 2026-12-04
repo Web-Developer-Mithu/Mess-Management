@@ -209,16 +209,20 @@ class OtherPartyTransactionController extends Controller
             ->with('shared_expires', $share->expires_at->format('d M, Y h:i A'));
     }
 
-    public function viewSharedReport(Request $request, string $token): View
+    public function viewSharedReport(Request $request, string $token)
     {
         $share = OtherPartyReportShare::where('token', $token)->firstOrFail();
 
         if ($share->expires_at->isPast()) {
-            abort(410, 'This shared report link has expired.');
+            return response()->view('superadmin.other-transactions.share-expired', [
+                'reason' => 'This shared report link has expired.',
+            ], 410);
         }
 
         if ($share->max_views !== null && $share->view_count >= $share->max_views) {
-            abort(410, 'This shared report link has reached its maximum view limit.');
+            return response()->view('superadmin.other-transactions.share-expired', [
+                'reason' => 'This shared report link has reached its maximum view limit.',
+            ], 410);
         }
 
         $share->increment('view_count');
