@@ -26,6 +26,15 @@
                 </div>
             </div>
             <div class="flex items-center gap-2">
+                @if (session()->has('impersonate_by'))
+                    <form method="POST" action="{{ route('superadmin.impersonate.leave') }}">
+                        @csrf
+                        <button type="submit"
+                            class="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition">
+                            ← Super Admin-এ ফিরুন
+                        </button>
+                    </form>
+                @endif
                 <a href="{{ route('writer.public', $profile->slug) }}" target="_blank"
                     class="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition">
                     🌐 আমার ওয়েবসাইট দেখুন ↗
@@ -115,19 +124,114 @@
                                 </span>
                                 <h3 class="text-base font-bold text-stone-900 mt-1">{{ $post->title }}</h3>
                             </div>
-                            <form method="POST" action="{{ route('writer.posts.destroy', $post) }}"
-                                onsubmit="return confirm('এই লেখাটি মুছে ফেলতে চান?')">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="text-xs font-semibold text-rose-600 hover:text-rose-800">মুছুন</button>
-                            </form>
+                            <div class="flex items-center gap-3">
+                                <button type="button"
+                                    onclick="openEditPostModal({{ $post->id }}, '{{ $post->type }}', {{ json_encode($post->title) }}, {{ json_encode($post->category ?? '') }}, {{ json_encode($post->content) }}, {{ $post->is_published ? 'true' : 'false' }})"
+                                    class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">
+                                    এডিট
+                                </button>
+                                <form method="POST" action="{{ route('writer.posts.destroy', $post) }}"
+                                    onsubmit="return confirm('এই লেখাটি মুছে ফেলতে চান?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-xs font-semibold text-rose-600 hover:text-rose-800">মুছুন</button>
+                                </form>
+                            </div>
                         </div>
                         <p class="mt-2 text-xs text-stone-600 whitespace-pre-line line-clamp-3">{{ $post->content }}</p>
                     </div>
                 @endforeach
             </div>
         </div>
+
+        <!-- Change Password -->
+        <div class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
+            <h2 class="text-lg font-bold text-stone-900 mb-4">পাসওয়ার্ড পরিবর্তন করুন</h2>
+            <form method="POST" action="{{ route('writer.password.update') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                @csrf
+                @method('PUT')
+                <div>
+                    <label class="block text-xs font-semibold text-stone-700 mb-1">বর্তমান পাসওয়ার্ড *</label>
+                    <input type="password" name="current_password" required class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-stone-700 mb-1">নতুন পাসওয়ার্ড *</label>
+                    <input type="password" name="password" required class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-stone-700 mb-1">নিশ্চিত করুন *</label>
+                    <input type="password" name="password_confirmation" required class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm">
+                </div>
+                <button type="submit" class="rounded-lg bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-800">
+                    পাসওয়ার্ড আপডেট
+                </button>
+            </form>
+        </div>
     </main>
+
+    <!-- Edit Post Modal -->
+    <div id="editPostModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/50 p-4">
+        <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl border border-stone-200">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-stone-900">লেখা এডিট করুন</h3>
+                <button type="button" onclick="closeEditPostModal()" class="text-stone-400 hover:text-stone-600 text-xl leading-none">&times;</button>
+            </div>
+            <form id="editPostForm" method="POST" action="" class="space-y-4">
+                @csrf
+                @method('PUT')
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-700 mb-1">ধরন *</label>
+                        <select id="ep_type" name="type" required class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm">
+                            <option value="poem">কবিতা (Poem)</option>
+                            <option value="story">ছোট গল্প (Story)</option>
+                            <option value="article">প্রবন্ধ (Article)</option>
+                            <option value="book">বই (Book)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-stone-700 mb-1">ক্যাটাগরি</label>
+                        <input type="text" id="ep_category" name="category" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-stone-700 mb-1">শিরোনাম *</label>
+                    <input type="text" id="ep_title" name="title" required class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-stone-700 mb-1">মূল লেখা *</label>
+                    <textarea id="ep_content" name="content" rows="5" required class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"></textarea>
+                </div>
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-stone-700">
+                    <input type="checkbox" id="ep_published" name="is_published" value="1" class="rounded text-amber-600">
+                    ওয়েবসাইটে পাবলিশ করুন
+                </label>
+                <div class="pt-2 flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeEditPostModal()" class="rounded-lg border border-stone-300 px-4 py-2 text-xs font-semibold text-stone-700">বাতিল</button>
+                    <button type="submit" class="rounded-lg bg-amber-600 px-5 py-2 text-xs font-semibold text-white hover:bg-amber-700">আপডেট করুন</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openEditPostModal(id, type, title, category, content, isPublished) {
+            document.getElementById('editPostForm').action = "{{ url('/writer/posts') }}/" + id;
+            document.getElementById('ep_type').value = type;
+            document.getElementById('ep_title').value = title || '';
+            document.getElementById('ep_category').value = category || '';
+            document.getElementById('ep_content').value = content || '';
+            document.getElementById('ep_published').checked = !!isPublished;
+            const m = document.getElementById('editPostModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+        function closeEditPostModal() {
+            const m = document.getElementById('editPostModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+    </script>
 </body>
 
 </html>

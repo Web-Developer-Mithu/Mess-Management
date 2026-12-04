@@ -94,20 +94,85 @@
                         @endif
                     </div>
 
-                    <form method="POST" action="{{ route('superadmin.writer-access.password', $writer) }}" class="flex items-center gap-2">
-                        @csrf
-                        @method('PUT')
-                        <input type="password" name="password" required placeholder="New password..."
-                            class="rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none">
-                        <button type="submit"
-                            class="rounded-lg bg-slate-800 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-900 transition whitespace-nowrap">
-                            Change Password
+                    <div class="flex flex-wrap items-center gap-2">
+                        <form method="POST" action="{{ route('superadmin.writer-access.login', $writer) }}">
+                            @csrf
+                            <button type="submit"
+                                class="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition whitespace-nowrap">
+                                🔑 Direct Login
+                            </button>
+                        </form>
+                        <button type="button"
+                            onclick="openEditWriterModal({{ $writer->id }}, {{ json_encode($writer->name) }}, {{ json_encode($writer->email) }}, {{ json_encode($writer->writerProfile?->slug ?? '') }})"
+                            class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition whitespace-nowrap">
+                            ✏️ Edit
                         </button>
-                    </form>
+                    </div>
                 </div>
             @endforeach
         </div>
     </div>
+
+    <!-- Edit Writer Modal -->
+    <div id="editWriterModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+        <div class="w-full max-w-md rounded-xl bg-white p-6 shadow-xl border border-slate-200">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Edit Writer Account</h3>
+                <button type="button" onclick="closeEditWriterModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+            </div>
+            <form id="editWriterForm" method="POST" action="" class="space-y-4">
+                @csrf
+                @method('PUT')
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Name *</label>
+                    <input type="text" id="ew_name" name="name" required
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Email *</label>
+                    <input type="email" id="ew_email" name="email" required
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Website Slug *</label>
+                    <input type="text" id="ew_slug" name="slug" required
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">New Password (Optional)</label>
+                    <input type="password" name="password" placeholder="Leave blank to keep current"
+                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none">
+                </div>
+                <div class="pt-2 flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeEditWriterModal()"
+                        class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                        class="rounded-lg bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openEditWriterModal(id, name, email, slug) {
+            document.getElementById('editWriterForm').action = "{{ url('/superadmin/writer-access') }}/" + id;
+            document.getElementById('ew_name').value = name || '';
+            document.getElementById('ew_email').value = email || '';
+            document.getElementById('ew_slug').value = slug || '';
+            const m = document.getElementById('editWriterModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+        function closeEditWriterModal() {
+            const m = document.getElementById('editWriterModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+    </script>
 </body>
 
 </html>

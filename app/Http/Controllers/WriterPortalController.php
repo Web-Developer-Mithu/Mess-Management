@@ -7,6 +7,7 @@ use App\Models\WriterPost;
 use App\Models\WriterProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -145,6 +146,62 @@ class WriterPortalController extends Controller
         $user->update(['password' => Hash::make($validated['password'])]);
 
         return back()->with('success', "Password updated for {$user->name}.");
+    }
+
+    public function updateWriter(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($user->isWriter(), 404);
+
+        $profile = $user->writerProfile;
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'unique:users,email,' . $user->id],
+            'slug' => ['required', 'string', 'max:100', 'unique:writer_profiles,slug,' . ($profile?->id ?? 'NULL')],
+            'password' => ['nullable', 'string', 'min:6'],
+        ]);
+
+        $userData = [
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+        ];
+        if (!empty($validated['password'])) {
+            $userData['password'] = Hash::make($validated['password']);
+        }
+        $user->update($userData);
+
+        if ($profile) {
+            $profile->update([
+                'slug' => Str::slug($validated['slug']),
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+            ]);
+        }
+
+        return back()->with('success', 'Writer account updated successfully.');
+    }
+
+    public function impersonateWriter(User $user): RedirectResponse
+    {
+        abort_unless($user->isWriter(), 404);
+
+        session(['impersonate_by' => auth()->id()]);
+        Auth::login($user);
+
+        return redirect()->route('writer.dashboard')->with('success', "Logged in as {$user->name}.");
+    }
+
+    public function updateOwnPassword(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'string', 'min:6', 'confirmed'],
+        ]);
+
+        auth()->user()->update([
+            'password' => Hash::make($validated['password']),
+        ]);
+
+        return back()->with('success', 'Password changed successfully.');
     }
 
     // Writer Portal (Only accessible by ROLE_WRITER)

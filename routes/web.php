@@ -125,6 +125,7 @@ Route::get('/w/{slug}', [\App\Http\Controllers\WriterPortalController::class, 'p
 Route::middleware(['auth', 'writer'])->group(function () {
     Route::get('/writer', [\App\Http\Controllers\WriterPortalController::class, 'dashboard'])->name('writer.dashboard');
     Route::put('/writer/profile', [\App\Http\Controllers\WriterPortalController::class, 'updateProfile'])->name('writer.profile.update');
+    Route::put('/writer/password', [\App\Http\Controllers\WriterPortalController::class, 'updateOwnPassword'])->name('writer.password.update');
     Route::post('/writer/posts', [\App\Http\Controllers\WriterPortalController::class, 'storePost'])->name('writer.posts.store');
     Route::put('/writer/posts/{post}', [\App\Http\Controllers\WriterPortalController::class, 'updatePost'])->name('writer.posts.update');
     Route::delete('/writer/posts/{post}', [\App\Http\Controllers\WriterPortalController::class, 'destroyPost'])->name('writer.posts.destroy');
@@ -176,5 +177,7 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     // Writer Access
     Route::get('/superadmin/writer-access', [\App\Http\Controllers\WriterPortalController::class, 'writerAccess'])->name('superadmin.writer-access.index');
     Route::post('/superadmin/writer-access', [\App\Http\Controllers\WriterPortalController::class, 'storeWriter'])->name('superadmin.writer-access.store');
+    Route::put('/superadmin/writer-access/{user}', [\App\Http\Controllers\WriterPortalController::class, 'updateWriter'])->name('superadmin.writer-access.update');
+    Route::post('/superadmin/writer-access/{user}/login', [\App\Http\Controllers\WriterPortalController::class, 'impersonateWriter'])->name('superadmin.writer-access.login');
     Route::put('/superadmin/writer-access/{user}/password', [\App\Http\Controllers\WriterPortalController::class, 'resetWriterPassword'])->name('superadmin.writer-access.password');
 });
