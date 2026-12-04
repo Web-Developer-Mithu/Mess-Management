@@ -34,24 +34,24 @@
             </div>
 
             <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto text-sm font-semibold">
-                <a href="#overviewSection" onclick="toggleWriterSidebar(false)"
-                    class="flex items-center gap-3 rounded-xl px-4 py-3 text-amber-300 bg-white/10">
+                <a href="#overviewSection" data-sidebar-nav="overviewSection" onclick="setActiveNav('overviewSection'); toggleWriterSidebar(false)"
+                    class="sidebar-nav-link flex items-center gap-3 rounded-xl px-4 py-3 text-amber-300 bg-white/10 transition">
                     <span>📊</span><span>ড্যাশবোর্ড</span>
                 </a>
-                <a href="#publishSection" onclick="toggleWriterSidebar(false)"
-                    class="flex items-center gap-3 rounded-xl px-4 py-3 text-stone-300 hover:bg-white/5 hover:text-white transition">
+                <a href="#publishSection" data-sidebar-nav="publishSection" onclick="setActiveNav('publishSection'); toggleWriterSidebar(false)"
+                    class="sidebar-nav-link flex items-center gap-3 rounded-xl px-4 py-3 text-stone-300 hover:bg-white/5 hover:text-white transition">
                     <span>✍️</span><span>নতুন লেখা পাবলিশ</span>
                 </a>
-                <a href="#writingsSection" onclick="toggleWriterSidebar(false)"
-                    class="flex items-center gap-3 rounded-xl px-4 py-3 text-stone-300 hover:bg-white/5 hover:text-white transition">
+                <a href="#writingsSection" data-sidebar-nav="writingsSection" onclick="setActiveNav('writingsSection'); toggleWriterSidebar(false)"
+                    class="sidebar-nav-link flex items-center gap-3 rounded-xl px-4 py-3 text-stone-300 hover:bg-white/5 hover:text-white transition">
                     <span>📚</span><span>সকল লেখাসমূহ ({{ $posts->count() }})</span>
                 </a>
-                <a href="#profileSection" onclick="toggleWriterSidebar(false)"
-                    class="flex items-center gap-3 rounded-xl px-4 py-3 text-stone-300 hover:bg-white/5 hover:text-white transition">
+                <a href="#profileSection" data-sidebar-nav="profileSection" onclick="setActiveNav('profileSection'); toggleWriterSidebar(false)"
+                    class="sidebar-nav-link flex items-center gap-3 rounded-xl px-4 py-3 text-stone-300 hover:bg-white/5 hover:text-white transition">
                     <span>👤</span><span>প্রোফাইল ও পরিচিতি</span>
                 </a>
-                <a href="#passwordSection" onclick="toggleWriterSidebar(false)"
-                    class="flex items-center gap-3 rounded-xl px-4 py-3 text-stone-300 hover:bg-white/5 hover:text-white transition">
+                <a href="#passwordSection" data-sidebar-nav="passwordSection" onclick="setActiveNav('passwordSection'); toggleWriterSidebar(false)"
+                    class="sidebar-nav-link flex items-center gap-3 rounded-xl px-4 py-3 text-stone-300 hover:bg-white/5 hover:text-white transition">
                     <span>🔑</span><span>পাসওয়ার্ড পরিবর্তন</span>
                 </a>
                 <a href="{{ route('writer.public', $profile->slug) }}" target="_blank"
@@ -304,13 +304,16 @@
 
     <!-- Mobile App Bottom Navigation -->
     <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-stone-200 px-2 py-1.5 flex items-center justify-around shadow-lg">
-        <a href="#overviewSection" class="flex flex-col items-center gap-0.5 px-3 py-1 text-amber-700 font-semibold text-[11px]">
+        <a href="#overviewSection" data-bottom-nav="overviewSection" onclick="setActiveNav('overviewSection')"
+            class="bottom-nav-link flex flex-col items-center gap-0.5 px-3 py-1 text-amber-700 font-semibold text-[11px]">
             <span>📊</span><span>ড্যাশবোর্ড</span>
         </a>
-        <a href="#publishSection" class="flex flex-col items-center gap-0.5 px-3 py-1 text-stone-600 font-semibold text-[11px]">
+        <a href="#publishSection" data-bottom-nav="publishSection" onclick="setActiveNav('publishSection')"
+            class="bottom-nav-link flex flex-col items-center gap-0.5 px-3 py-1 text-stone-600 font-semibold text-[11px]">
             <span>✍️</span><span>পাবলিশ</span>
         </a>
-        <a href="#writingsSection" class="flex flex-col items-center gap-0.5 px-3 py-1 text-stone-600 font-semibold text-[11px]">
+        <a href="#writingsSection" data-bottom-nav="writingsSection" onclick="setActiveNav('writingsSection')"
+            class="bottom-nav-link flex flex-col items-center gap-0.5 px-3 py-1 text-stone-600 font-semibold text-[11px]">
             <span>📚</span><span>লেখা</span>
         </a>
         <button type="button" onclick="toggleWriterSidebar(true)" class="flex flex-col items-center gap-0.5 px-3 py-1 text-stone-600 font-semibold text-[11px]">
@@ -364,6 +367,19 @@
     </div>
 
     <script>
+        function setActiveNav(sectionId) {
+            document.querySelectorAll('.sidebar-nav-link').forEach(el => {
+                const isActive = el.dataset.sidebarNav === sectionId;
+                el.classList.toggle('text-amber-300', isActive);
+                el.classList.toggle('bg-white/10', isActive);
+                el.classList.toggle('text-stone-300', !isActive);
+            });
+            document.querySelectorAll('.bottom-nav-link').forEach(el => {
+                const isActive = el.dataset.bottomNav === sectionId;
+                el.classList.toggle('text-amber-700', isActive);
+                el.classList.toggle('text-stone-600', !isActive);
+            });
+        }
         function toggleWriterSidebar(open) {
             const s = document.getElementById('writerSidebar');
             const b = document.getElementById('writerBackdrop');
