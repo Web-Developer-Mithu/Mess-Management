@@ -17,7 +17,7 @@
             print-color-adjust: exact !important;
         }
         @page {
-            size: A4 portrait;
+            size: A4 landscape;
             margin: 8mm;
         }
         @media print {
@@ -29,7 +29,7 @@
 </head>
 
 <body class="bg-slate-100 text-slate-900 antialiased py-6 px-4">
-    <div class="max-w-[210mm] mx-auto">
+    <div class="max-w-[297mm] mx-auto">
         <!-- Action Bar -->
         <div class="no-print flex items-center justify-between gap-3 mb-4">
             <a href="{{ route('superadmin.other-transactions.show', $account) }}"
@@ -48,10 +48,11 @@
             </div>
         </div>
 
-        <!-- Single A4 Sheet with 2 Parts -->
-        <div id="voucherSheet" class="a4-sheet bg-white rounded-xl shadow-lg border border-slate-200 p-6 space-y-5">
-            @foreach (['Office Copy', 'Party / Receiver Copy'] as $copyLabel)
-                <div class="rounded-xl border-2 {{ $transaction->type === 'expense' ? 'border-rose-200' : 'border-emerald-200' }} overflow-hidden">
+        <!-- Single A4 Landscape Sheet with 2 Side-by-Side Parts -->
+        <div id="voucherSheet" class="a4-sheet bg-white rounded-xl shadow-lg border border-slate-200 p-5">
+            <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-stretch">
+                @foreach (['Office Copy', 'Party / Receiver Copy'] as $copyLabel)
+                    <div class="rounded-xl border-2 {{ $transaction->type === 'expense' ? 'border-rose-200' : 'border-emerald-200' }} overflow-hidden flex flex-col justify-between">
                     <!-- Header -->
                     <div class="bg-gradient-to-r {{ $transaction->type === 'expense' ? 'from-rose-700 to-indigo-700' : 'from-emerald-700 to-teal-600' }} px-5 py-3 text-white flex items-center justify-between">
                         <div class="flex items-center gap-3">
@@ -123,14 +124,15 @@
                 </div>
 
                 @if ($loop->first)
-                    <div class="flex items-center gap-2 text-slate-400 text-[10px] select-none py-0.5">
+                    <div class="hidden md:flex flex-col items-center justify-center text-slate-400 text-[10px] select-none px-1">
                         <span>✂</span>
-                        <div class="flex-1 border-t border-dashed border-slate-300"></div>
-                        <span>Cut Here</span>
-                        <div class="flex-1 border-t border-dashed border-slate-300"></div>
+                        <div class="flex-1 border-l border-dashed border-slate-300 my-2"></div>
+                        <span class="writing-mode-vertical">Cut</span>
+                        <div class="flex-1 border-l border-dashed border-slate-300 my-2"></div>
                     </div>
                 @endif
             @endforeach
+            </div>
         </div>
     </div>
 
@@ -146,7 +148,7 @@
                 filename: 'voucher-{{ str_pad($transaction->id, 4, "0", STR_PAD_LEFT) }}.pdf',
                 image: { type: 'jpeg', quality: 0.98 },
                 html2canvas: { scale: 2, useCORS: true },
-                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
             };
 
             html2pdf().set(opt).from(element).save().then(() => {

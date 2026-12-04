@@ -214,6 +214,12 @@
                         @endforeach
                     </tbody>
                 </table>
+
+                <!-- Report Footer -->
+                <div class="avoid-break mt-6 pt-4 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
+                    <div>Official Ledger Statement • {{ $account->name }}</div>
+                    <div>Printed on {{ now()->format('d M, Y h:i A') }}</div>
+                </div>
             </div>
         </div>
     </div>
