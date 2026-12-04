@@ -152,22 +152,22 @@
                         <table class="w-full text-left text-[11px] sm:text-xs border-collapse">
                             <thead class="bg-indigo-50 text-indigo-900 uppercase">
                                 <tr>
-                                    <th class="py-2.5 px-3 border-b border-indigo-100">Category</th>
-                                    <th class="py-2.5 px-3 border-b border-indigo-100 text-center">Entries</th>
-                                    <th class="py-2.5 px-3 border-b border-indigo-100 text-right">Expense (৳)</th>
-                                    <th class="py-2.5 px-3 border-b border-indigo-100 text-right">Receive (৳)</th>
-                                    <th class="py-2.5 px-3 border-b border-indigo-100 text-right">Net (৳)</th>
+                                    <th class="py-2 px-1.5 sm:px-3 border-b border-indigo-100">Category</th>
+                                    <th class="hidden sm:table-cell py-2 px-3 border-b border-indigo-100 text-center">Entries</th>
+                                    <th class="py-2 px-1.5 sm:px-3 border-b border-indigo-100 text-right">Expense</th>
+                                    <th class="py-2 px-1.5 sm:px-3 border-b border-indigo-100 text-right">Receive</th>
+                                    <th class="py-2 px-1.5 sm:px-3 border-b border-indigo-100 text-right">Net</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-200">
                                 @foreach ($categorySummary as $row)
                                     <tr class="{{ $loop->even ? 'bg-slate-50/60' : 'bg-white' }}">
-                                        <td class="py-2 px-3 font-semibold text-slate-800">{{ $row['category'] }}</td>
-                                        <td class="py-2 px-3 text-center text-slate-500">{{ $row['count'] }}</td>
-                                        <td class="py-2 px-3 text-right font-medium text-rose-700">{{ number_format($row['expense'], 2) }}</td>
-                                        <td class="py-2 px-3 text-right font-medium text-emerald-700">{{ number_format($row['receive'], 2) }}</td>
-                                        <td class="py-2 px-3 text-right font-bold {{ $row['net'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
-                                            {{ number_format($row['net'], 2) }}
+                                        <td class="py-1.5 px-1.5 sm:px-3 font-semibold text-slate-800">{{ $row['category'] }}</td>
+                                        <td class="hidden sm:table-cell py-1.5 px-3 text-center text-slate-500">{{ $row['count'] }}</td>
+                                        <td class="py-1.5 px-1.5 sm:px-3 text-right font-medium text-rose-700">{{ number_format($row['expense'], 0) }}</td>
+                                        <td class="py-1.5 px-1.5 sm:px-3 text-right font-medium text-emerald-700">{{ number_format($row['receive'], 0) }}</td>
+                                        <td class="py-1.5 px-1.5 sm:px-3 text-right font-bold {{ $row['net'] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
+                                            {{ number_format($row['net'], 0) }}
                                         </td>
                                     </tr>
                                 @endforeach
@@ -182,35 +182,35 @@
                 <div class="overflow-x-auto rounded-lg border border-slate-200">
                 <table class="w-full sm:table-fixed text-left text-xs sm:text-sm border-collapse">
                     <thead>
-                        <tr class="bg-slate-800 text-xs font-semibold uppercase text-white">
-                            <th class="w-[6%] py-2 px-2.5">#</th>
-                            <th class="w-[15%] py-2 px-2.5">Date</th>
-                            <th class="w-[13%] py-2 px-2.5">Type</th>
-                            <th class="w-[50%] py-2 px-2.5">Category &amp; Note</th>
-                            <th class="w-[16%] py-2 px-2.5 text-right">Amount (৳)</th>
+                        <tr class="bg-slate-800 text-[10px] sm:text-xs font-semibold uppercase text-white">
+                            <th class="hidden sm:table-cell w-[6%] py-2 px-2.5">#</th>
+                            <th class="sm:w-[15%] py-2 px-1.5 sm:px-2.5">Date</th>
+                            <th class="sm:w-[13%] py-2 px-1.5 sm:px-2.5">Type</th>
+                            <th class="sm:w-[50%] py-2 px-1.5 sm:px-2.5">Category &amp; Note</th>
+                            <th class="sm:w-[16%] py-2 px-1.5 sm:px-2.5 text-right">Amount</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-200">
                         @foreach ($transactions as $index => $transaction)
                             <tr class="{{ $loop->even ? 'bg-indigo-50/25' : 'bg-white' }}">
-                                <td class="py-1.5 px-2.5 text-slate-500 align-top text-[11px]">{{ $index + 1 }}</td>
-                                <td class="py-1.5 px-2.5 whitespace-nowrap text-slate-700 align-top text-[11px]">
-                                    {{ $transaction->transaction_date ? $transaction->transaction_date->format('d M, Y') : '—' }}
+                                <td class="hidden sm:table-cell py-1.5 px-2.5 text-slate-500 align-top text-[11px]">{{ $index + 1 }}</td>
+                                <td class="py-1.5 px-1.5 sm:px-2.5 text-slate-700 align-top text-[10px] sm:text-[11px]">
+                                    {{ $transaction->transaction_date ? $transaction->transaction_date->format('d M, y') : '—' }}
                                 </td>
-                                <td class="py-1.5 px-2.5 whitespace-nowrap align-top">
+                                <td class="py-1.5 px-1.5 sm:px-2.5 align-top">
                                     @if ($transaction->type === 'expense')
-                                        <span class="inline-block rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700">Expense</span>
+                                        <span class="inline-block rounded-full bg-rose-100 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold text-rose-700">Exp</span>
                                     @else
-                                        <span class="inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Receive</span>
+                                        <span class="inline-block rounded-full bg-emerald-100 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold text-emerald-700">Rcv</span>
                                     @endif
                                 </td>
-                                <td class="py-1.5 px-2.5 align-top">
-                                    <div class="font-semibold text-slate-800 text-[11px]">{{ $transaction->category ?: 'Uncategorized' }}</div>
+                                <td class="py-1.5 px-1.5 sm:px-2.5 align-top break-words">
+                                    <div class="font-semibold text-slate-800 text-[10px] sm:text-[11px]">{{ $transaction->category ?: 'Uncategorized' }}</div>
                                     @if ($transaction->note)
-                                        <div class="text-[10px] text-slate-500 leading-tight mt-0.5">{{ $transaction->note }}</div>
+                                        <div class="text-[9px] sm:text-[10px] text-slate-500 leading-tight mt-0.5">{{ $transaction->note }}</div>
                                     @endif
                                 </td>
-                                <td class="py-1.5 px-2.5 whitespace-nowrap text-right font-bold align-top text-xs {{ $transaction->type === 'expense' ? 'text-rose-700' : 'text-emerald-700' }}">
+                                <td class="py-1.5 px-1.5 sm:px-2.5 whitespace-nowrap text-right font-bold align-top text-[11px] sm:text-xs {{ $transaction->type === 'expense' ? 'text-rose-700' : 'text-emerald-700' }}">
                                     {{ number_format($transaction->amount, 2) }}
                                 </td>
                             </tr>
