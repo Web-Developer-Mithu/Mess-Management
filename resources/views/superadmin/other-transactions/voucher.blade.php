@@ -138,23 +138,7 @@
 
     <script>
         function downloadVoucherPdf() {
-            const btn = document.getElementById('downloadVoucherBtn');
-            const element = document.getElementById('voucherSheet');
-            btn.disabled = true;
-            btn.textContent = 'Generating...';
-
-            const opt = {
-                margin: [6, 6, 6, 6],
-                filename: 'voucher-{{ str_pad($transaction->id, 4, "0", STR_PAD_LEFT) }}.pdf',
-                image: { type: 'jpeg', quality: 0.98 },
-                html2canvas: { scale: 2, useCORS: true },
-                jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
-            };
-
-            html2pdf().set(opt).from(element).save().then(() => {
-                btn.disabled = false;
-                btn.textContent = '⬇ Download PDF';
-            });
+            window.print();
         }
     </script>
 </body>

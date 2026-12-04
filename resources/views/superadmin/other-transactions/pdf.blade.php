@@ -249,29 +249,8 @@
             });
         @endif
 
-        async function downloadPdf() {
-            const btn = document.getElementById('downloadPdfBtn');
-            const element = document.getElementById('reportContent');
-            btn.disabled = true;
-            btn.textContent = 'Generating PDF...';
-
-            if (document.fonts && document.fonts.ready) {
-                await document.fonts.ready;
-            }
-
-            const opt = {
-                margin: [6, 6, 6, 6],
-                filename: @json(\Illuminate\Support\Str::slug($account->name) . '-ledger-report.pdf'),
-                image: { type: 'jpeg', quality: 0.98 },
-                html2canvas: { scale: 2, useCORS: true },
-                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-                pagebreak: { mode: ['css', 'legacy'] }
-            };
-
-            html2pdf().set(opt).from(element).save().then(() => {
-                btn.disabled = false;
-                btn.textContent = '⬇ Download PDF';
-            });
+        function downloadPdf() {
+            window.print();
         }
     </script>
 </body>
