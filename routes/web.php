@@ -124,6 +124,7 @@ Route::get('/w/{slug}', [\App\Http\Controllers\WriterPortalController::class, 'p
 
 Route::middleware(['auth', 'writer'])->group(function () {
     Route::get('/writer', [\App\Http\Controllers\WriterPortalController::class, 'dashboard'])->name('writer.dashboard');
+    Route::post('/writer/leave-impersonation', [\App\Http\Controllers\WriterPortalController::class, 'leaveImpersonation'])->name('writer.impersonate.leave');
     Route::put('/writer/profile', [\App\Http\Controllers\WriterPortalController::class, 'updateProfile'])->name('writer.profile.update');
     Route::put('/writer/password', [\App\Http\Controllers\WriterPortalController::class, 'updateOwnPassword'])->name('writer.password.update');
     Route::post('/writer/posts', [\App\Http\Controllers\WriterPortalController::class, 'storePost'])->name('writer.posts.store');

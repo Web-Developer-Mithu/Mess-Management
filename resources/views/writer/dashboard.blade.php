@@ -27,7 +27,7 @@
             </div>
             <div class="flex items-center gap-2">
                 @if (session()->has('impersonate_by'))
-                    <form method="POST" action="{{ route('superadmin.impersonate.leave') }}">
+                    <form method="POST" action="{{ route('writer.impersonate.leave') }}">
                         @csrf
                         <button type="submit"
                             class="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition">

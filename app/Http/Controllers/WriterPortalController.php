@@ -190,6 +190,18 @@ class WriterPortalController extends Controller
         return redirect()->route('writer.dashboard')->with('success', "Logged in as {$user->name}.");
     }
 
+    public function leaveImpersonation(): RedirectResponse
+    {
+        if (session()->has('impersonate_by')) {
+            $superAdminId = session()->pull('impersonate_by');
+            Auth::loginUsingId($superAdminId);
+
+            return redirect()->route('superadmin.writer-access.index')->with('success', 'Returned to Super Admin.');
+        }
+
+        return redirect()->route('writer.dashboard');
+    }
+
     public function updateOwnPassword(Request $request): RedirectResponse
     {
         $validated = $request->validate([
