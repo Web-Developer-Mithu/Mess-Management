@@ -42,19 +42,37 @@
             </div>
         @endif
 
+        @php
+            $overallBalance = $overallReceive - $overallExpense;
+            $orgCount = $accounts->where('type', 'organization')->count();
+            $personCount = $accounts->where('type', 'person')->count();
+        @endphp
+
         <!-- Summary Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
             <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                 <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Accounts</div>
                 <div class="mt-2 text-2xl font-bold text-slate-900">{{ $accounts->count() }}</div>
+                <div class="mt-1 text-xs text-slate-500">{{ $orgCount }} Organization • {{ $personCount }} Person</div>
             </div>
-            <div class="rounded-xl border border-rose-200 bg-white p-5 shadow-sm">
+            <div class="rounded-xl border border-rose-200 bg-rose-50/40 p-5 shadow-sm">
                 <div class="text-xs font-semibold uppercase tracking-wider text-rose-600">Total Expense</div>
                 <div class="mt-2 text-2xl font-bold text-rose-700">৳ {{ number_format($overallExpense, 2) }}</div>
+                <div class="mt-1 text-xs text-rose-600/80">Total Paid / Spent</div>
             </div>
-            <div class="rounded-xl border border-emerald-200 bg-white p-5 shadow-sm">
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50/40 p-5 shadow-sm">
                 <div class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Total Receive</div>
                 <div class="mt-2 text-2xl font-bold text-emerald-700">৳ {{ number_format($overallReceive, 2) }}</div>
+                <div class="mt-1 text-xs text-emerald-600/80">Total Received</div>
+            </div>
+            <div class="rounded-xl border {{ $overallBalance >= 0 ? 'border-indigo-200 bg-indigo-50/40' : 'border-amber-200 bg-amber-50/40' }} p-5 shadow-sm">
+                <div class="text-xs font-semibold uppercase tracking-wider {{ $overallBalance >= 0 ? 'text-indigo-700' : 'text-amber-700' }}">Overall Net Balance</div>
+                <div class="mt-2 text-2xl font-bold {{ $overallBalance >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
+                    ৳ {{ number_format($overallBalance, 2) }}
+                </div>
+                <div class="mt-1 text-xs text-slate-500">
+                    {{ $overallBalance >= 0 ? 'Net Surplus (Receive > Expense)' : 'Net Due / Spent More' }}
+                </div>
             </div>
         </div>
 
