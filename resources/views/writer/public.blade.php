@@ -100,21 +100,21 @@
 
             <!-- Stats -->
             <div class="mt-12 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-3xl mx-auto">
-                <div class="rounded-2xl bg-white border border-amber-200/70 p-4 shadow-sm">
+                <div class="rounded-2xl bg-gradient-to-br from-amber-50 to-orange-100/80 border border-amber-200 p-4 shadow-sm">
                     <div class="text-2xl font-bold text-amber-700">{{ $books->count() }}+</div>
-                    <div class="text-xs text-stone-500 mt-1">প্রকাশিত বই</div>
+                    <div class="text-xs font-medium text-amber-900/70 mt-1">প্রকাশিত বই</div>
                 </div>
-                <div class="rounded-2xl bg-white border border-amber-200/70 p-4 shadow-sm">
+                <div class="rounded-2xl bg-gradient-to-br from-rose-50 to-pink-100/80 border border-rose-200 p-4 shadow-sm">
                     <div class="text-2xl font-bold text-rose-700">৭+</div>
-                    <div class="text-xs text-stone-500 mt-1">বছরের যাত্রা</div>
+                    <div class="text-xs font-medium text-rose-900/70 mt-1">বছরের যাত্রা</div>
                 </div>
-                <div class="rounded-2xl bg-white border border-amber-200/70 p-4 shadow-sm">
+                <div class="rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-100/80 border border-emerald-200 p-4 shadow-sm">
                     <div class="text-2xl font-bold text-emerald-700">হাজার+</div>
-                    <div class="text-xs text-stone-500 mt-1">পাঠকের ভালোবাসা</div>
+                    <div class="text-xs font-medium text-emerald-900/70 mt-1">পাঠকের ভালোবাসা</div>
                 </div>
-                <div class="rounded-2xl bg-white border border-amber-200/70 p-4 shadow-sm">
+                <div class="rounded-2xl bg-gradient-to-br from-indigo-50 to-violet-100/80 border border-indigo-200 p-4 shadow-sm">
                     <div class="text-2xl font-bold text-indigo-700">২০২৬</div>
-                    <div class="text-xs text-stone-500 mt-1">প্রথম আলো ফিচার্ড</div>
+                    <div class="text-xs font-medium text-indigo-900/70 mt-1">প্রথম আলো ফিচার্ড</div>
                 </div>
             </div>
         </div>
@@ -165,7 +165,7 @@
     </section>
 
     <!-- Books -->
-    <section id="books" class="py-16 px-4 sm:px-6">
+    <section id="books" class="py-16 px-4 sm:px-6 bg-gradient-to-b from-[#FAF6EE] via-rose-50/35 to-amber-50/40">
         <div class="max-w-6xl mx-auto">
             <div class="text-center mb-10">
                 <div class="text-xs font-bold uppercase tracking-wider text-amber-700">প্রকাশনা</div>
@@ -275,7 +275,7 @@
     </section>
 
     <!-- Achievements & Testimonials -->
-    <section id="achievements" class="py-16 px-4 sm:px-6">
+    <section id="achievements" class="py-16 px-4 sm:px-6 bg-gradient-to-b from-[#FAF6EE] to-indigo-50/40">
         <div class="max-w-6xl mx-auto">
             <div class="text-center mb-10">
                 <div class="text-xs font-bold uppercase tracking-wider text-amber-700">অর্জন ও পাঠক মতামত</div>
@@ -283,20 +283,20 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div class="rounded-2xl bg-white border border-stone-200 p-6 shadow-xs">
+                <div class="rounded-2xl bg-white border border-amber-200 border-t-4 border-t-amber-500 p-6 shadow-sm">
                     <div class="text-amber-500 text-sm mb-2">★★★★★</div>
                     <p class="text-sm text-stone-700 italic">"পানি লাগবো পানি? পড়ে চোখে জল এসে গেল। এত সহজ শব্দে এত গভীর অনুভূতি — আসিফ আহমেদ সত্যিই অসাধারণ।"</p>
-                    <div class="mt-4 text-xs font-bold text-stone-900">রাহেলা বেগম • ঢাকা</div>
+                    <div class="mt-4 text-xs font-bold text-amber-800">রাহেলা বেগম • ঢাকা</div>
                 </div>
-                <div class="rounded-2xl bg-white border border-stone-200 p-6 shadow-xs">
+                <div class="rounded-2xl bg-white border border-rose-200 border-t-4 border-t-rose-500 p-6 shadow-sm">
                     <div class="text-amber-500 text-sm mb-2">★★★★★</div>
                     <p class="text-sm text-stone-700 italic">"পর জনম বইটি আমার জীবনের সাথে এতটাই মিলে গেছে যে মনে হলো এই কবিতাগুলো আমার কথা বলছে।"</p>
-                    <div class="mt-4 text-xs font-bold text-stone-900">মোহাম্মদ তানভীর • চট্টগ্রাম</div>
+                    <div class="mt-4 text-xs font-bold text-rose-800">মোহাম্মদ তানভীর • চট্টগ্রাম</div>
                 </div>
-                <div class="rounded-2xl bg-white border border-stone-200 p-6 shadow-xs">
+                <div class="rounded-2xl bg-white border border-emerald-200 border-t-4 border-t-emerald-500 p-6 shadow-sm">
                     <div class="text-amber-500 text-sm mb-2">★★★★★</div>
                     <p class="text-sm text-stone-700 italic">"তোমার স্বপ্নে আমি পড়ার পর রাতে ঘুম আসেনি। কবিতার প্রতিটি লাইন যেন মনের কথা বলছে।"</p>
-                    <div class="mt-4 text-xs font-bold text-stone-900">ফারহানা আক্তার • সিলেট</div>
+                    <div class="mt-4 text-xs font-bold text-emerald-800">ফারহানা আক্তার • সিলেট</div>
                 </div>
             </div>
         </div>
