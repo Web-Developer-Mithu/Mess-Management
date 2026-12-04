@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -239,9 +240,31 @@ class WriterPortalController extends Controller
             'bio' => ['nullable', 'string', 'max:5000'],
             'email' => ['nullable', 'email', 'max:255'],
             'location' => ['nullable', 'string', 'max:255'],
+            'avatar' => ['nullable', 'image', 'max:2048'],
+            'remove_avatar' => ['nullable', 'boolean'],
         ]);
 
-        $profile->update($validated);
+        $avatarPath = $profile->avatar_path;
+        if ($request->boolean('remove_avatar') && $avatarPath) {
+            Storage::disk('public')->delete($avatarPath);
+            $avatarPath = null;
+        }
+        if ($request->hasFile('avatar')) {
+            if ($avatarPath) {
+                Storage::disk('public')->delete($avatarPath);
+            }
+            $avatarPath = $request->file('avatar')->store('writer-avatars', 'public');
+        }
+
+        $profile->update([
+            'name' => $validated['name'],
+            'tagline' => $validated['tagline'] ?? null,
+            'quote' => $validated['quote'] ?? null,
+            'bio' => $validated['bio'] ?? null,
+            'email' => $validated['email'] ?? null,
+            'location' => $validated['location'] ?? null,
+            'avatar_path' => $avatarPath,
+        ]);
 
         return back()->with('success', 'Profile updated successfully.');
     }

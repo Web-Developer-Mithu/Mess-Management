@@ -20,6 +20,7 @@ class WriterProfile extends Model
         'bio',
         'email',
         'location',
+        'avatar_path',
     ];
 
     public function user(): BelongsTo

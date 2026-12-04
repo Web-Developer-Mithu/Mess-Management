@@ -21,7 +21,7 @@
     <header class="sticky top-0 z-40 bg-[#FAF6EE]/95 backdrop-blur-md border-b border-amber-200/60">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
             <a href="#home" class="flex items-center gap-3">
-                <img src="{{ asset('images/writer/author.jpg') }}" alt="{{ $profile->name }}"
+                <img src="{{ $profile->avatar_path ? asset('storage/' . $profile->avatar_path) : asset('images/writer/author.jpg') }}" alt="{{ $profile->name }}"
                     class="w-10 h-10 rounded-full object-cover border-2 border-amber-500 shadow-sm">
                 <div>
                     <div class="text-base font-bold text-stone-900 leading-tight">{{ $profile->name }}</div>
@@ -65,7 +65,7 @@
     <section id="home" class="relative overflow-hidden py-14 sm:py-24 px-4 sm:px-6 bg-gradient-to-b from-amber-50/80 via-[#FAF6EE] to-[#FAF6EE]">
         <div class="max-w-5xl mx-auto text-center">
             <div class="mb-6 flex justify-center">
-                <img src="{{ asset('images/writer/author.jpg') }}" alt="{{ $profile->name }}"
+                <img src="{{ $profile->avatar_path ? asset('storage/' . $profile->avatar_path) : asset('images/writer/author.jpg') }}" alt="{{ $profile->name }}"
                     class="w-32 h-32 sm:w-40 sm:h-40 rounded-full object-cover border-4 border-white shadow-xl ring-4 ring-amber-200/80">
             </div>
             <span class="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-100 to-rose-100 border border-amber-200 px-4 py-1 text-xs font-semibold text-amber-900 mb-5 shadow-xs">

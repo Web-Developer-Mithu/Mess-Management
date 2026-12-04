@@ -214,7 +214,7 @@
                 <!-- Update Profile -->
                 <div id="profileSection" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
                     <h2 class="text-lg font-bold text-stone-900 mb-4">👤 প্রোফাইল তথ্য আপডেট করুন</h2>
-                    <form method="POST" action="{{ route('writer.profile.update') }}" class="space-y-4">
+                    <form method="POST" action="{{ route('writer.profile.update') }}" enctype="multipart/form-data" class="space-y-4">
                         @csrf
                         @method('PUT')
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -249,6 +249,23 @@
                         <div>
                             <label class="block text-xs font-semibold text-stone-700 mb-1">বিস্তারিত জীবনী (Bio)</label>
                             <textarea name="bio" rows="4" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm">{{ old('bio', $profile->bio) }}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-stone-700 mb-1">প্রোফাইল ছবি (Avatar)</label>
+                            <div class="flex flex-wrap items-center gap-4">
+                                <img src="{{ $profile->avatar_path ? asset('storage/' . $profile->avatar_path) : asset('images/writer/author.jpg') }}"
+                                    alt="{{ $profile->name }}" class="w-16 h-16 rounded-full object-cover border border-stone-200">
+                                <div class="flex-1 min-w-[200px]">
+                                    <input type="file" name="avatar" accept="image/*"
+                                        class="w-full rounded-lg border border-stone-300 px-3 py-2 text-xs text-stone-600 file:mr-3 file:rounded-md file:border-0 file:bg-amber-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-amber-800">
+                                    @if ($profile->avatar_path)
+                                        <label class="mt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 cursor-pointer">
+                                            <input type="checkbox" name="remove_avatar" value="1" class="rounded">
+                                            বর্তমান ছবি মুছে ফেলুন
+                                        </label>
+                                    @endif
+                                </div>
+                            </div>
                         </div>
                         <div class="flex justify-end">
                             <button type="submit" class="rounded-lg bg-amber-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-amber-700 transition">
