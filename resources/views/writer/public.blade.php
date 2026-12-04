@@ -64,7 +64,7 @@
     <!-- Hero Section -->
     <section id="home" class="relative overflow-hidden py-14 sm:py-24 px-4 sm:px-6 bg-cover bg-center"
         style="background-image: url('{{ asset('images/writer/hero-bg.jpg') }}');">
-        <div class="absolute inset-0" style="background: linear-gradient(to bottom, rgba(250, 246, 238, 0.86), rgba(250, 246, 238, 0.80), #FAF6EE);"></div>
+        <div class="absolute inset-0" style="background: linear-gradient(to bottom, rgba(250, 246, 238, 0.62), rgba(250, 246, 238, 0.52), #FAF6EE);"></div>
         <div class="relative z-10 max-w-5xl mx-auto text-center">
             <div class="mb-6 flex justify-center">
                 <img src="{{ $profile->avatar_path ? asset('storage/' . $profile->avatar_path) : asset('images/writer/author.jpg') }}" alt="{{ $profile->name }}"
@@ -73,10 +73,12 @@
             <span class="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-100 to-rose-100 border border-amber-200 px-4 py-1 text-xs font-semibold text-amber-900 mb-5 shadow-xs">
                 ✨ বাংলাদেশের সৃজনশীল কলম • ২০২৬ প্রথম আলো ফিচার্ড
             </span>
-            <h1 class="text-4xl sm:text-6xl font-bold text-stone-900 tracking-tight leading-tight">
+            <h1 class="text-4xl sm:text-6xl font-bold text-stone-900 tracking-tight leading-tight"
+                style="text-shadow: 0 2px 16px rgba(255, 255, 255, 0.95), 0 0 6px rgba(255, 255, 255, 0.8);">
                 {{ $profile->name }}
             </h1>
-            <p class="mt-4 text-base sm:text-lg text-stone-600 max-w-2xl mx-auto leading-relaxed">
+            <p class="mt-4 text-base sm:text-lg font-medium text-stone-800 max-w-2xl mx-auto leading-relaxed"
+                style="text-shadow: 0 1px 10px rgba(255, 255, 255, 0.95);">
                 {{ $profile->tagline }}
             </p>
             @if ($profile->quote)
