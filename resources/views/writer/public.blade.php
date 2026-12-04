@@ -308,8 +308,15 @@
                     <p class="text-xs text-amber-400 mt-2">✉️ {{ $profile->email }}</p>
                 @endif
             </div>
-            <div class="text-xs text-stone-400">
-                &copy; {{ date('Y') }} {{ $profile->name }}। সর্বস্বত্ব সংরক্ষিত।
+            <div class="text-xs text-stone-400 text-left sm:text-right space-y-1">
+                <div>&copy; {{ date('Y') }} {{ $profile->name }}। সর্বস্বত্ব সংরক্ষিত।</div>
+                <div>
+                    Developed By :
+                    <a href="https://www.facebook.com/Try.to.be.a.rainbow.in.someones.cloud.M2" target="_blank" rel="noopener noreferrer"
+                        class="font-semibold text-amber-400 hover:text-amber-300 underline">
+                        Md. Mithu Rahman
+                    </a>
+                </div>
             </div>
         </div>
     </footer>
