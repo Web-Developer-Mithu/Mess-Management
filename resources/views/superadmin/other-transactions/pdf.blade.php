@@ -249,11 +249,15 @@
             });
         @endif
 
-        function downloadPdf() {
+        async function downloadPdf() {
             const btn = document.getElementById('downloadPdfBtn');
             const element = document.getElementById('reportContent');
             btn.disabled = true;
             btn.textContent = 'Generating PDF...';
+
+            if (document.fonts && document.fonts.ready) {
+                await document.fonts.ready;
+            }
 
             const opt = {
                 margin: [6, 6, 6, 6],
