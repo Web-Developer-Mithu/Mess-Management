@@ -149,7 +149,7 @@
                     <div class="mb-7">
                         <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-700 mb-2.5">Category-wise Summary</h2>
                         <div class="overflow-x-auto rounded-lg border border-slate-200">
-                        <table class="w-full min-w-[480px] text-left text-xs border-collapse">
+                        <table class="w-full text-left text-[11px] sm:text-xs border-collapse">
                             <thead class="bg-indigo-50 text-indigo-900 uppercase">
                                 <tr>
                                     <th class="py-2.5 px-3 border-b border-indigo-100">Category</th>
@@ -180,7 +180,7 @@
                 <!-- Transactions Table -->
                 <h2 class="text-xs font-bold uppercase tracking-wider text-indigo-700 mb-2.5">Detailed Transactions</h2>
                 <div class="overflow-x-auto rounded-lg border border-slate-200">
-                <table class="w-full min-w-[560px] table-fixed text-left text-sm border-collapse">
+                <table class="w-full sm:table-fixed text-left text-xs sm:text-sm border-collapse">
                     <thead>
                         <tr class="bg-slate-800 text-xs font-semibold uppercase text-white">
                             <th class="w-[6%] py-2 px-2.5">#</th>
