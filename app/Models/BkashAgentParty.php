@@ -32,8 +32,20 @@ class BkashAgentParty extends Model
     public function hasNonNegativeLedgerBalances(): bool
     {
         $balances = ['receivable' => 0, 'payable' => 0];
+        $opening = $this->agent->bkashOpening()->with('partyBalances')->first();
+        $entries = $this->ledgerEntries();
 
-        foreach ($this->ledgerEntries()->orderBy('entry_date')->orderBy('id')->get() as $entry) {
+        if ($opening) {
+            $openingBalance = $opening->partyBalances->firstWhere('party_id', $this->id);
+            $balances = [
+                'receivable' => BkashDailyReport::toMinorUnits($openingBalance?->receivable ?? 0),
+                'payable' => BkashDailyReport::toMinorUnits($openingBalance?->payable ?? 0),
+            ];
+            $entries->whereNotNull('voucher_id')
+                ->whereDate('entry_date', '>=', $opening->opening_date->toDateString());
+        }
+
+        foreach ($entries->orderBy('entry_date')->orderBy('id')->get() as $entry) {
             $balanceType = str_starts_with($entry->transaction_type, 'receivable_')
                 ? 'receivable'
                 : 'payable';

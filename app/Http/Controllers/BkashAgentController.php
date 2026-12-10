@@ -140,6 +140,20 @@ class BkashAgentController extends Controller
         ));
     }
 
+    public function destroyLegacyReport(BkashDailyReport $report): RedirectResponse
+    {
+        abort_unless((int) $report->agent_id === (int) auth()->id(), 404);
+        $reportDate = $report->report_date->format('d M Y');
+
+        DB::transaction(function () use ($report) {
+            $ownedReport = auth()->user()->bkashReports()->lockForUpdate()->findOrFail($report->id);
+            $ownedReport->delete();
+        });
+
+        return redirect()->route('bkash-agent.dashboard')
+            ->with('success', "{$reportDate} তারিখের পুরোনো রিপোর্ট মুছে ফেলা হয়েছে। নতুন ওপেনিং ও ভাউচার অক্ষত আছে।");
+    }
+
     public function openingBalances(BkashAgentLedgerCalculator $ledgerCalculator): View
     {
         $user = auth()->user();
@@ -147,11 +161,24 @@ class BkashAgentController extends Controller
             'organization_name' => $user->name,
         ]);
         $this->ensureHandCashAccount($user);
-        $opening = $user->bkashOpening()->with('balances')->first();
+        $opening = $user->bkashOpening()->with(['balances', 'partyBalances'])->first();
         $accounts = $user->bkashAccounts()->orderBy('is_hand_cash', 'desc')->orderBy('account_name')->get();
+        $parties = $user->bkashParties()->orderBy('name')->get();
         $balanceRows = $opening ? $opening->balances->keyBy('account_id') : collect();
+        $partyBalanceRows = $opening ? $opening->partyBalances->keyBy('party_id') : collect();
         $openingDate = $opening?->opening_date->toDateString() ?? now()->toDateString();
         $partyBalances = BkashAgentParty::balancesForAgentAsOf($user->id, $openingDate);
+        $partyOpeningBalances = $parties->mapWithKeys(function (BkashAgentParty $party) use ($opening, $partyBalanceRows, $partyBalances) {
+            $savedBalance = $partyBalanceRows->get($party->id);
+            $existingBalance = $partyBalances->firstWhere('party.id', $party->id);
+
+            return [$party->id => [
+                'receivable' => $savedBalance?->receivable
+                    ?? ($opening ? '0.00' : number_format(($existingBalance->receivable ?? 0) / 100, 2, '.', '')),
+                'payable' => $savedBalance?->payable
+                    ?? ($opening ? '0.00' : number_format(($existingBalance->payable ?? 0) / 100, 2, '.', '')),
+            ]];
+        });
         $openingCanEdit = ! $user->bkashVouchers()->exists();
         $openingReceivable = $opening
             ? BkashDailyReport::toMinorUnits($opening->opening_receivable)
@@ -164,7 +191,9 @@ class BkashAgentController extends Controller
         return view('bkash-agent.opening-balances', compact(
             'agentSettings',
             'accounts',
+            'parties',
             'balanceRows',
+            'partyOpeningBalances',
             'opening',
             'openingDate',
             'openingCanEdit',
@@ -227,6 +256,10 @@ class BkashAgentController extends Controller
             'opening_date' => ['required', 'date', 'before_or_equal:today'],
             'balances' => ['required', 'array'],
             'balances.*' => ['required', 'numeric', 'decimal:0,2'],
+            'party_balances' => ['nullable', 'array'],
+            'party_balances.*' => ['required', 'array'],
+            'party_balances.*.receivable' => ['required', 'numeric', 'decimal:0,2', 'min:0'],
+            'party_balances.*.payable' => ['required', 'numeric', 'decimal:0,2', 'min:0'],
         ]);
 
         DB::transaction(function () use ($user, $validated) {
@@ -252,9 +285,21 @@ class BkashAgentController extends Controller
                 }
             }
 
-            $partyBalances = BkashAgentParty::balancesForAgentAsOf($user->id, $validated['opening_date']);
-            $receivable = $partyBalances->sum('receivable');
-            $payable = $partyBalances->sum('payable');
+            $parties = $lockedUser->bkashParties()->get();
+            $partyAmounts = $validated['party_balances'] ?? [];
+            $submittedPartyIds = array_map('intval', array_keys($partyAmounts));
+            if (array_diff($parties->modelKeys(), $submittedPartyIds) || array_diff($submittedPartyIds, $parties->modelKeys())) {
+                throw ValidationException::withMessages([
+                    'party_balances' => 'সব ব্যক্তি/পক্ষের পাওনা ও দেনার ওপেনিং একসঙ্গে দিতে হবে।',
+                ]);
+            }
+
+            $receivable = 0;
+            $payable = 0;
+            foreach ($parties as $party) {
+                $receivable += BkashDailyReport::toMinorUnits($partyAmounts[$party->id]['receivable']);
+                $payable += BkashDailyReport::toMinorUnits($partyAmounts[$party->id]['payable']);
+            }
             $openingRecord = $lockedUser->bkashOpening()->lockForUpdate()->first()
                 ?? new BkashAgentOpening(['agent_id' => $user->id]);
             $openingRecord->fill([
@@ -264,6 +309,7 @@ class BkashAgentController extends Controller
             ]);
             $lockedUser->bkashOpening()->save($openingRecord);
             $openingRecord->balances()->delete();
+            $openingRecord->partyBalances()->delete();
 
             foreach ($accounts as $account) {
                 $openingRecord->balances()->create([
@@ -271,10 +317,17 @@ class BkashAgentController extends Controller
                     'amount' => $validated['balances'][$account->id],
                 ]);
             }
+            foreach ($parties as $party) {
+                $openingRecord->partyBalances()->create([
+                    'party_id' => $party->id,
+                    'receivable' => $partyAmounts[$party->id]['receivable'],
+                    'payable' => $partyAmounts[$party->id]['payable'],
+                ]);
+            }
         });
 
         return redirect()->route('bkash-agent.opening-balances')
-            ->with('success', 'সব খাতের ওপেনিং ব্যালেন্স সংরক্ষণ হয়েছে।');
+            ->with('success', 'সব খাত ও ব্যক্তি/পক্ষের ওপেনিং ব্যালেন্স সংরক্ষণ হয়েছে।');
     }
 
     public function settings(): View

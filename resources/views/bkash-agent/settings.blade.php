@@ -14,7 +14,7 @@
     </style>
 </head>
 <body class="min-h-screen bg-slate-100 pb-24 text-slate-800 antialiased md:pb-8">
-    <main class="mx-auto max-w-5xl px-3 py-4 sm:px-5 sm:py-7">
+    <main class="mx-auto max-w-5xl px-3 py-4 sm:px-5 sm:py-7 md:mx-0 md:ml-64 md:max-w-none md:px-8">
         @include('bkash-agent.partials.header')
         @include('bkash-agent.partials.navigation', ['current' => 'settings'])
 

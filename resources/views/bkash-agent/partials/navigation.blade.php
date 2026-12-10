@@ -11,7 +11,16 @@
     ];
 @endphp
 
-<nav aria-label="এজেন্ট পোর্টাল মেনু" class="no-print mb-5 hidden grid-cols-7 gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm md:grid">
+<aside class="no-print fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-slate-200 bg-white px-4 py-5 shadow-sm md:flex">
+    <a href="{{ route('bkash-agent.dashboard') }}#overview" class="mb-7 flex items-center gap-3 rounded-xl px-2">
+        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-indigo-600 text-lg font-black text-white">SM</span>
+        <span>
+            <span class="block text-xs font-black uppercase tracking-wider text-slate-900">Smart Management</span>
+            <span class="mt-0.5 block text-[11px] text-slate-500">এজেন্ট পোর্টাল</span>
+        </span>
+    </a>
+    <p class="mb-2 px-3 text-[10px] font-black uppercase tracking-widest text-slate-400">প্রধান মেনু</p>
+    <nav aria-label="এজেন্ট পোর্টাল মেনু" class="space-y-1">
     @foreach($menuItems as $item)
         @php
             $href = match ($item['key']) {
@@ -22,12 +31,17 @@
             };
             $active = $current === $item['key'] || ($current === 'dashboard' && $item['key'] === 'overview');
         @endphp
-        <a href="{{ $href }}" @if($active) aria-current="page" @endif class="{{ $active ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }} flex items-center justify-center gap-2 rounded-xl px-2 py-3 text-sm font-bold transition">
-            <span class="text-lg leading-none" aria-hidden="true">{{ $item['icon'] }}</span>
+        <a href="{{ $href }}" @if($active) aria-current="page" @endif class="{{ $active ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }} flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold transition">
+            <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg {{ $active ? 'bg-indigo-100' : 'bg-slate-100' }} text-lg leading-none" aria-hidden="true">{{ $item['icon'] }}</span>
             <span>{{ $item['label'] }}</span>
         </a>
     @endforeach
-</nav>
+    </nav>
+    <div class="mt-auto rounded-xl bg-slate-50 p-3 text-xs">
+        <p class="font-bold text-slate-700">{{ auth()->user()->name }}</p>
+        <p class="mt-0.5 truncate text-slate-500">{{ auth()->user()->email }}</p>
+    </div>
+</aside>
 
 <nav aria-label="মোবাইল এজেন্ট পোর্টাল মেনু" class="no-print fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(15,23,42,.08)] backdrop-blur md:hidden">
     <div class="mx-auto grid max-w-3xl grid-cols-7 px-0.5 pt-1">

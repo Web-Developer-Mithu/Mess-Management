@@ -11,7 +11,7 @@
     <style>body{font-family:'Noto Serif Bengali','Inter',system-ui,sans-serif}</style>
 </head>
 <body class="min-h-screen bg-slate-100 pb-24 text-slate-800 antialiased md:pb-8">
-    <main class="mx-auto max-w-6xl px-3 py-4 sm:px-5 sm:py-7">
+    <main class="mx-auto max-w-6xl px-3 py-4 sm:px-5 sm:py-7 md:mx-0 md:ml-64 md:max-w-none md:px-8">
         @include('bkash-agent.partials.header')
         @include('bkash-agent.partials.navigation', ['current' => 'dashboard'])
 
@@ -212,16 +212,22 @@
 
         <section id="history" class="mb-6 scroll-mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <h2 class="mb-3 text-lg font-black text-slate-900">পুরোনো দিনশেষের রিপোর্ট</h2>
-            <p class="mb-4 text-xs text-slate-500">নতুন হিসাব এখন ওপেনিং ব্যালেন্স ও ভাউচার থেকে স্বয়ংক্রিয়ভাবে তৈরি হয়। আগের রিপোর্টগুলো এখানে সংরক্ষিত আছে।</p>
+            <p class="mb-4 text-xs text-slate-500">নতুন হিসাব ওপেনিং ও ভাউচার থেকে তৈরি হয়। প্রতিটি পুরোনো রিপোর্ট আলাদাভাবে মুছতে পারবেন; এতে নতুন লেজার মুছবে না।</p>
             <div class="space-y-2">
                 @forelse($legacyReports as $legacyReport)
-                    <a href="{{ route('bkash-agent.transactions', ['date' => $legacyReport->report_date->toDateString()]) }}" class="block rounded-xl border border-slate-200 p-3 hover:border-indigo-300 hover:bg-indigo-50/40">
-                        <div class="flex flex-wrap justify-between gap-2 text-xs">
-                            <b>{{ $legacyReport->report_date->format('d M Y') }}</b>
-                            <b class="{{ $reportProfits[$legacyReport->id] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">পুরোনো লাভ/ক্ষতি ৳{{ number_format($reportProfits[$legacyReport->id], 2) }}</b>
-                        </div>
-                        <div class="mt-1 text-[11px] text-slate-500">নিট সম্পদ ৳{{ number_format($legacyReport->netAssetsInMinorUnits() / 100, 2) }}</div>
-                    </a>
+                    <div class="flex flex-col gap-2 rounded-xl border border-slate-200 p-3 sm:flex-row sm:items-center sm:justify-between">
+                        <a href="{{ route('bkash-agent.transactions', ['date' => $legacyReport->report_date->toDateString()]) }}" class="min-w-0 flex-1 rounded-lg hover:text-indigo-700">
+                            <div class="flex flex-wrap justify-between gap-2 text-xs">
+                                <b>{{ $legacyReport->report_date->format('d M Y') }}</b>
+                                <b class="{{ $reportProfits[$legacyReport->id] >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">পুরোনো লাভ/ক্ষতি ৳{{ number_format($reportProfits[$legacyReport->id], 2) }}</b>
+                            </div>
+                            <div class="mt-1 text-[11px] text-slate-500">নিট সম্পদ ৳{{ number_format($legacyReport->netAssetsInMinorUnits() / 100, 2) }}</div>
+                        </a>
+                        <form method="POST" action="{{ route('bkash-agent.legacy-reports.destroy', $legacyReport) }}" onsubmit="return confirm('এই তারিখের পুরোনো রিপোর্ট ও তার snapshot মুছে যাবে। নতুন ওপেনিং ও ভাউচার অক্ষত থাকবে। মুছবেন?')">
+                            @csrf @method('DELETE')
+                            <button class="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50">রিপোর্ট মুছুন</button>
+                        </form>
+                    </div>
                 @empty
                     <p class="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">এখনও কোনো পুরোনো রিপোর্ট নেই।</p>
                 @endforelse

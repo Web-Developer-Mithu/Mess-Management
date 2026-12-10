@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\BkashAgentAccount;
+use App\Models\BkashAgentLedgerEntry;
 use App\Models\BkashAgentOpening;
 use App\Models\BkashAgentParty;
 use App\Models\BkashAgentVoucher;
@@ -17,7 +18,7 @@ class BkashAgentLedgerCalculator
     {
         $opening = $agent->bkashOpening()->with('balances.account')->first();
         $headBalances = $this->headBalancesAsOf($agent->id, $date);
-        $partyBalances = BkashAgentParty::balancesForAgentAsOf($agent->id, $date);
+        $partyBalances = $this->partyBalancesAsOf($agent->id, $date);
         $totalAssets = 0;
         $totalLiabilities = 0;
 
@@ -100,6 +101,46 @@ class BkashAgentLedgerCalculator
         ]);
     }
 
+    public function partyBalancesAsOf(int $agentId, string $date): Collection
+    {
+        $opening = BkashAgentOpening::where('agent_id', $agentId)
+            ->with('partyBalances')
+            ->first();
+
+        if (! $opening || $date < $opening->opening_date->toDateString()) {
+            return BkashAgentParty::balancesForAgentAsOf($agentId, $date);
+        }
+
+        $parties = BkashAgentParty::where('agent_id', $agentId)->orderBy('name')->get();
+        $openingBalances = $opening->partyBalances->keyBy('party_id');
+        $balances = $parties->mapWithKeys(fn (BkashAgentParty $party) => [
+            $party->id => [
+                'receivable' => BkashDailyReport::toMinorUnits($openingBalances->get($party->id)?->receivable ?? 0),
+                'payable' => BkashDailyReport::toMinorUnits($openingBalances->get($party->id)?->payable ?? 0),
+            ],
+        ])->all();
+        $entries = BkashAgentLedgerEntry::whereNotNull('voucher_id')
+            ->whereHas('party', fn ($query) => $query->where('agent_id', $agentId))
+            ->whereDate('entry_date', '>=', $opening->opening_date->toDateString())
+            ->whereDate('entry_date', '<=', $date)
+            ->orderBy('entry_date')
+            ->orderBy('id')
+            ->get();
+
+        foreach ($entries as $entry) {
+            $balanceType = str_starts_with($entry->transaction_type, 'receivable_')
+                ? 'receivable'
+                : 'payable';
+            $balances[$entry->party_id][$balanceType] += $entry->outstandingEffectInMinorUnits();
+        }
+
+        return $parties->map(fn (BkashAgentParty $party) => (object) [
+            'party' => $party,
+            'receivable' => $balances[$party->id]['receivable'],
+            'payable' => $balances[$party->id]['payable'],
+        ]);
+    }
+
     public function profitAsOf(User $agent, string $date): ?int
     {
         $opening = $agent->bkashOpening()->with('balances.account')->first();
@@ -126,7 +167,7 @@ class BkashAgentLedgerCalculator
             $totalLiabilities += $liabilityAmount;
         }
 
-        $partyBalances = BkashAgentParty::balancesForAgentAsOf($agent->id, $date);
+        $partyBalances = $this->partyBalancesAsOf($agent->id, $date);
 
         return [
             'netAssets' => $totalAssets - $totalLiabilities

@@ -33,4 +33,9 @@ class BkashAgentOpening extends Model
     {
         return $this->hasMany(BkashAgentOpeningBalance::class, 'opening_id');
     }
+
+    public function partyBalances(): HasMany
+    {
+        return $this->hasMany(BkashAgentOpeningPartyBalance::class, 'opening_id');
+    }
 }

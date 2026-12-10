@@ -133,6 +133,9 @@ class BkashAgentPortalTest extends TestCase
         $this->put(route('bkash-agent.opening-balances.update'), [
             'opening_date' => $date,
             'balances' => [$handCash->id => '1000.00'],
+            'party_balances' => [
+                $party->id => ['receivable' => '0.00', 'payable' => '0.00'],
+            ],
         ])->assertRedirect();
 
         $this->post(route('bkash-agent.vouchers.store'), [
@@ -239,6 +242,50 @@ class BkashAgentPortalTest extends TestCase
             ->assertSessionHasErrors('party_id');
     }
 
+    public function test_party_opening_balances_are_included_in_live_opening_capital(): void
+    {
+        $agent = $this->createAgent('party-opening-agent@example.com');
+        $date = now()->toDateString();
+        $party = $agent->bkashParties()->create(['name' => 'Opening Customer']);
+
+        $this->actingAs($agent)->get(route('bkash-agent.opening-balances'))->assertOk();
+        $cash = $agent->bkashAccounts()->where('is_hand_cash', true)->firstOrFail();
+        $this->put(route('bkash-agent.opening-balances.update'), [
+            'opening_date' => $date,
+            'balances' => [$cash->id => '10000.00'],
+            'party_balances' => [
+                $party->id => [
+                    'receivable' => '3500.00',
+                    'payable' => '1200.00',
+                ],
+            ],
+        ])->assertRedirect();
+
+        $summary = app(\App\Services\BkashAgentLedgerCalculator::class)->summary($agent, $date);
+        $this->assertSame(1230000, $summary['openingCapital']);
+        $this->assertSame(1230000, $summary['netAssets']);
+        $this->assertSame(0, $summary['profitToDate']);
+        $this->assertSame(350000, $summary['partyBalances']->first()->receivable);
+        $this->assertSame(120000, $summary['partyBalances']->first()->payable);
+
+        $this->get(route('bkash-agent.opening-balances'))
+            ->assertOk()
+            ->assertSee('value="3500.00"', false)
+            ->assertSee('value="1200.00"', false)
+            ->assertSee('৳12,300.00');
+
+        $this->post(route('bkash-agent.vouchers.store'), [
+            'entry_date' => $date,
+            'transaction_type' => 'receivable_decrease',
+            'head_id' => $cash->id,
+            'party_id' => $party->id,
+            'amount' => '500.00',
+        ])->assertRedirect();
+        $summary = app(\App\Services\BkashAgentLedgerCalculator::class)->summary($agent, $date);
+        $this->assertSame(300000, $summary['partyBalances']->first()->receivable);
+        $this->assertSame(1230000, $summary['netAssets']);
+    }
+
     public function test_hand_cash_below_zero_is_counted_as_liability_and_capital_flows_are_not_profit(): void
     {
         $agent = $this->createAgent('negative-cash-agent@example.com');
@@ -318,7 +365,7 @@ class BkashAgentPortalTest extends TestCase
             ->assertSessionHasErrors('head_id');
     }
 
-    public function test_legacy_daily_reports_remain_unchanged_with_the_voucher_schema(): void
+    public function test_agent_can_delete_one_legacy_report_without_removing_other_reports(): void
     {
         $agent = $this->createAgent('legacy-ledger-agent@example.com');
         $firstReport = BkashDailyReport::create([
@@ -347,6 +394,10 @@ class BkashAgentPortalTest extends TestCase
             'direction' => 'payable',
             'amount' => '20.00',
         ]);
+        $legacyAccount = $secondReport->accounts()->create([
+            'account_name' => 'Legacy wallet',
+            'amount' => '500.00',
+        ]);
 
         $this->assertDatabaseHas('bkash_daily_report_dues', [
             'daily_report_id' => $firstReport->id,
@@ -358,6 +409,25 @@ class BkashAgentPortalTest extends TestCase
             'party_name' => 'Legacy Customer',
             'amount' => '80.00',
         ]);
+
+        $this->actingAs($agent)
+            ->delete(route('bkash-agent.legacy-reports.destroy', $secondReport))
+            ->assertRedirect(route('bkash-agent.dashboard'));
+
+        $this->assertDatabaseHas('bkash_daily_reports', ['id' => $firstReport->id]);
+        $this->assertDatabaseMissing('bkash_daily_reports', ['id' => $secondReport->id]);
+        $this->assertDatabaseMissing('bkash_daily_report_dues', ['daily_report_id' => $secondReport->id]);
+        $this->assertDatabaseMissing('bkash_daily_report_accounts', ['id' => $legacyAccount->id]);
+
+        $otherAgent = $this->createAgent('legacy-report-owner@example.com');
+        $otherReport = BkashDailyReport::create([
+            'agent_id' => $otherAgent->id,
+            'report_date' => '2026-12-10',
+            'hand_cash' => '0.00',
+        ]);
+
+        $this->delete(route('bkash-agent.legacy-reports.destroy', $otherReport))->assertNotFound();
+        $this->assertDatabaseHas('bkash_daily_reports', ['id' => $otherReport->id]);
     }
 
     public function test_agent_can_update_organization_profile_without_changing_another_agents_settings(): void
