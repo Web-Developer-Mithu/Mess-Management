@@ -2,8 +2,10 @@
 <html lang="bn">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>বিকাশ এজেন্ট পোর্টাল</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="application-name" content="{{ $agentSettings->organization_name }}">
+    <title>{{ $agentSettings->organization_name }} · এজেন্ট হিসাব</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
@@ -15,22 +17,12 @@
         }
     </style>
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-800">
-    <div class="mx-auto max-w-6xl px-4 py-6 sm:py-8">
-        <header class="no-print mb-6 flex flex-col gap-4 rounded-2xl bg-slate-900 px-5 py-5 text-white sm:flex-row sm:items-center sm:justify-between">
-            <div>
-                <div class="text-xs font-bold uppercase tracking-widest text-pink-300">bKash Agent Portal</div>
-                <h1 class="mt-1 text-xl font-bold">স্বাগতম, {{ auth()->user()->name }}</h1>
-            </div>
-            <div class="flex flex-wrap gap-2">
-                @if(session()->has('impersonate_by'))
-                    <form method="POST" action="{{ route('bkash-agent.impersonate.leave') }}">@csrf<button class="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold">← Super Admin</button></form>
-                @endif
-                <form method="POST" action="{{ route('logout') }}">@csrf<button class="rounded-lg bg-white/10 px-3 py-2 text-xs font-bold">লগআউট</button></form>
-            </div>
-        </header>
+<body class="min-h-screen bg-slate-100 pb-24 text-slate-800 md:pb-8">
+    <div class="mx-auto max-w-6xl px-3 py-4 sm:px-5 sm:py-7">
+        @include('bkash-agent.partials.header')
+        @include('bkash-agent.partials.navigation', ['current' => 'dashboard'])
 
-        <section class="no-print mb-6 overflow-hidden rounded-2xl border border-indigo-100 bg-gradient-to-br from-white via-indigo-50 to-sky-50 p-4 shadow-sm sm:p-6">
+        <section id="overview" class="no-print mb-6 scroll-mt-5 overflow-hidden rounded-2xl border border-indigo-100 bg-gradient-to-br from-white via-indigo-50 to-sky-50 p-4 shadow-sm sm:p-6">
             <div class="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                     <p class="text-xs font-bold uppercase tracking-widest text-indigo-600">সামগ্রিক আর্থিক সারাংশ</p>
@@ -72,7 +64,7 @@
             </div>
         @endif
 
-        <section class="no-print mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section id="accounts" class="no-print mb-6 scroll-mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div class="mb-4">
                 <h2 class="text-lg font-bold text-slate-900">আমার এজেন্ট ও পারসোনাল একাউন্ট</h2>
                 <p class="mt-1 text-xs text-slate-500">প্রথমে একাউন্টের নাম, নম্বর ও ধরন সংরক্ষণ করুন। এগুলো আপনার দিনের রিপোর্টে ব্যবহার হবে।</p>
@@ -129,8 +121,170 @@
             </div>
         </section>
 
+        <div id="ledger" class="scroll-mt-5">
+        <section class="no-print mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="mb-4">
+                <h2 class="text-lg font-bold text-slate-900">পাওনা / দেনার ব্যক্তি বা পক্ষ তৈরি</h2>
+                <p class="mt-1 text-xs text-slate-500">আগে যার সঙ্গে লেনদেন হবে তার নাম সংরক্ষণ করুন। একই ব্যক্তির কাছে পাওনা ও দেনা দুটোই লেজারে রাখা যাবে।</p>
+            </div>
+            <form method="POST" action="{{ route('bkash-agent.parties.store') }}" class="mb-5 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                @csrf
+                <div>
+                    <label class="mb-1 block text-xs font-bold text-slate-600">ব্যক্তি/পক্ষের নাম *</label>
+                    <input name="name" required maxlength="255" value="{{ old('name') }}" placeholder="নাম লিখুন" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="mb-1 block text-xs font-bold text-slate-600">মোবাইল নম্বর</label>
+                    <input name="phone" maxlength="32" value="{{ old('phone') }}" placeholder="01XXXXXXXXX" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm">
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="mb-1 block text-xs font-bold text-slate-600">নোট (ঐচ্ছিক)</label>
+                    <input name="notes" maxlength="1000" value="{{ old('notes') }}" placeholder="পরিচয়ের জন্য নোট" class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm">
+                </div>
+                <button class="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700 sm:col-span-2 lg:col-span-4">+ ব্যক্তি / পক্ষ তৈরি</button>
+            </form>
+
+            <div class="grid gap-3 md:grid-cols-2">
+                @forelse($parties as $party)
+                    @php
+                        $partyBalance = $partyBalances->firstWhere('party.id', $party->id);
+                    @endphp
+                    <details class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                        <summary class="flex cursor-pointer list-none items-center justify-between gap-3">
+                            <span class="min-w-0">
+                                <span class="block truncate text-sm font-bold text-slate-800">{{ $party->name }}</span>
+                                <span class="mt-0.5 block text-xs text-slate-500">{{ $party->phone ?: 'নম্বর দেওয়া হয়নি' }}</span>
+                            </span>
+                            <span class="shrink-0 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-indigo-700">তথ্য / ব্যালেন্স</span>
+                        </summary>
+                        <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
+                            <div class="rounded-lg bg-emerald-50 p-2 text-emerald-800">আমার পাওনা <b class="block">৳{{ number_format(($partyBalance->receivable ?? 0) / 100, 2) }}</b></div>
+                            <div class="rounded-lg bg-rose-50 p-2 text-rose-800">আমার দেনা <b class="block">৳{{ number_format(($partyBalance->payable ?? 0) / 100, 2) }}</b></div>
+                        </div>
+                        <form method="POST" action="{{ route('bkash-agent.parties.update', $party) }}" class="mt-3 grid gap-2 sm:grid-cols-2">
+                            @csrf @method('PUT')
+                            <input name="name" required maxlength="255" value="{{ $party->name }}" aria-label="ব্যক্তি/পক্ষের নাম" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            <input name="phone" maxlength="32" value="{{ $party->phone }}" aria-label="মোবাইল নম্বর" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            <input name="notes" maxlength="1000" value="{{ $party->notes }}" aria-label="নোট" placeholder="নোট" class="rounded-lg border border-slate-300 px-3 py-2 text-sm sm:col-span-2">
+                            <button class="rounded-lg bg-slate-800 px-3 py-2 text-xs font-bold text-white">তথ্য আপডেট</button>
+                        </form>
+                        @if($party->ledger_entries_count === 0)
+                            <form method="POST" action="{{ route('bkash-agent.parties.destroy', $party) }}" class="mt-2" onsubmit="return confirm('পক্ষটি সরাতে চান?')">
+                                @csrf @method('DELETE')
+                                <button class="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700">পক্ষ সরান</button>
+                            </form>
+                        @else
+                            <p class="mt-2 text-[11px] text-slate-500">লেনদেনের ইতিহাস থাকায় পক্ষটি মোছা যাবে না।</p>
+                        @endif
+                    </details>
+                @empty
+                    <p class="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500 md:col-span-2">লেনদেন শুরু করার আগে উপরে ব্যক্তি বা পক্ষ তৈরি করুন।</p>
+                @endforelse
+            </div>
+        </section>
+
+        <section class="no-print mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">তারিখভিত্তিক পাওনা / দেনার লেজার</h2>
+                    <p class="mt-1 text-xs text-slate-500">পাওনা বাড়া/আদায় এবং দেনা বাড়া/পরিশোধ আলাদা এন্ট্রি করুন।</p>
+                </div>
+                <form method="GET" action="{{ route('bkash-agent.dashboard') }}" class="flex items-end gap-2">
+                    <div>
+                        <label class="mb-1 block text-xs font-bold text-slate-600">লেজারের তারিখ</label>
+                        <input type="date" name="date" value="{{ $selectedDate }}" required class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <button class="rounded-lg bg-slate-800 px-3 py-2 text-xs font-bold text-white">দেখুন</button>
+                </form>
+            </div>
+
+            <form method="POST" action="{{ route('bkash-agent.ledger.store') }}" class="grid items-end gap-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-4 sm:grid-cols-2 lg:grid-cols-5">
+                @csrf
+                <div>
+                    <label class="mb-1 block text-xs font-bold text-slate-600">তারিখ *</label>
+                    <input type="date" name="entry_date" value="{{ old('entry_date', $selectedDate) }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="mb-1 block text-xs font-bold text-slate-600">ব্যক্তি / পক্ষ *</label>
+                    <select name="party_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="">পক্ষ নির্বাচন করুন</option>
+                        @foreach($parties as $party)
+                            <option value="{{ $party->id }}" {{ old('party_id') == $party->id ? 'selected' : '' }}>{{ $party->name }}{{ $party->phone ? ' · '.$party->phone : '' }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="mb-1 block text-xs font-bold text-slate-600">লেনদেনের ধরন *</label>
+                    <select name="transaction_type" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        <option value="receivable_increase" {{ old('transaction_type') === 'receivable_increase' ? 'selected' : '' }}>আমার পাওনা বাড়ল</option>
+                        <option value="receivable_decrease" {{ old('transaction_type') === 'receivable_decrease' ? 'selected' : '' }}>পাওনা আদায়</option>
+                        <option value="payable_increase" {{ old('transaction_type') === 'payable_increase' ? 'selected' : '' }}>আমার দেনা বাড়ল</option>
+                        <option value="payable_decrease" {{ old('transaction_type') === 'payable_decrease' ? 'selected' : '' }}>দেনা পরিশোধ</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="mb-1 block text-xs font-bold text-slate-600">টাকার পরিমাণ *</label>
+                    <input type="number" step="0.01" min="0.01" name="amount" value="{{ old('amount') }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="mb-1 block text-xs font-bold text-slate-600">বিবরণ</label>
+                    <input name="description" maxlength="1000" value="{{ old('description') }}" placeholder="লেনদেনের কারণ" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <button @disabled($parties->isEmpty()) class="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 sm:col-span-2 lg:col-span-5">+ লেজার এন্ট্রি সংরক্ষণ</button>
+            </form>
+
+            <div class="mt-5">
+                <h3 class="mb-2 text-sm font-bold text-slate-800">{{ \Carbon\Carbon::parse($selectedDate)->format('d M Y') }} তারিখের লেনদেন</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full min-w-[700px] text-left text-sm">
+                        <thead><tr class="border-b border-slate-200 text-xs text-slate-500"><th class="py-2 pr-3">সময়/পক্ষ</th><th class="py-2 pr-3">লেনদেন</th><th class="py-2 pr-3">বিবরণ</th><th class="py-2 text-right">টাকা</th><th class="no-print py-2 text-right">অ্যাকশন</th></tr></thead>
+                        <tbody>
+                            @forelse($ledgerEntries as $entry)
+                                <tr class="border-b border-slate-100">
+                                    <td class="py-2 pr-3"><b>{{ $entry->party->name }}</b><span class="block text-[11px] text-slate-500">{{ $entry->created_at->format('h:i A') }}</span></td>
+                                    <td class="py-2 pr-3">{{ $ledgerTypeLabels[$entry->transaction_type] }}</td>
+                                    <td class="py-2 pr-3">{{ $entry->description ?: '—' }}</td>
+                                    <td class="py-2 text-right font-bold">৳{{ number_format((float) $entry->amount, 2) }}</td>
+                                    <td class="no-print py-2 text-right">
+                                        <form method="POST" action="{{ route('bkash-agent.ledger.destroy', $entry) }}" onsubmit="return confirm('এই লেজার এন্ট্রি মুছতে চান?')">
+                                            @csrf @method('DELETE')
+                                            <button class="rounded border border-rose-200 px-2 py-1 text-xs text-rose-700">মুছুন</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="5" class="py-4 text-center text-sm text-slate-500">এই তারিখে কোনো লেনদেন নেই।</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="mt-5">
+                <h3 class="mb-2 text-sm font-bold text-slate-800">এই তারিখ পর্যন্ত পক্ষভিত্তিক বকেয়া</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full min-w-[560px] text-left text-sm">
+                        <thead><tr class="border-b border-slate-200 text-xs text-slate-500"><th class="py-2 pr-3">ব্যক্তি / পক্ষ</th><th class="py-2 pr-3">মোবাইল</th><th class="py-2 text-right">আমার পাওনা</th><th class="py-2 text-right">আমার দেনা</th></tr></thead>
+                        <tbody>
+                            @forelse($partyBalances as $balance)
+                                <tr class="border-b border-slate-100">
+                                    <td class="py-2 pr-3 font-semibold">{{ $balance->party->name }}</td>
+                                    <td class="py-2 pr-3">{{ $balance->party->phone ?: '—' }}</td>
+                                    <td class="py-2 text-right font-bold text-emerald-700">৳{{ number_format($balance->receivable / 100, 2) }}</td>
+                                    <td class="py-2 text-right font-bold text-rose-700">৳{{ number_format($balance->payable / 100, 2) }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="4" class="py-4 text-center text-sm text-slate-500">এখনও কোনো পক্ষ তৈরি করা হয়নি।</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+        </div>
+
         <div class="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,.85fr)]">
-            <section class="no-print rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <section id="daily-report" class="no-print scroll-mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <h2 class="mb-4 text-lg font-bold text-slate-900">দৈনিক হিসাব</h2>
                 <form method="POST" action="{{ route('bkash-agent.reports.store') }}">
                     @csrf
@@ -197,43 +351,6 @@
                         </div>
                     @endif
 
-                    <div class="mt-5 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
-                        <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                            <div>
-                                <h3 class="text-sm font-bold text-slate-800">কারো কাছে পাওনা / কাউকে দেনা</h3>
-                                <p class="mt-1 text-xs text-slate-500">দিনশেষে যে টাকা পাওয়া বা দেওয়া বাকি আছে তা পক্ষের নামসহ লিখুন। আগের দিনের বাকি স্বয়ংক্রিয়ভাবে আসবে।</p>
-                            </div>
-                            <button type="button" onclick="addDueRow()" class="shrink-0 rounded-lg bg-white px-3 py-2 text-xs font-bold text-amber-800 shadow-sm">+ বাকি যোগ করুন</button>
-                        </div>
-                        <div id="dueRows" class="space-y-2">
-                            @forelse($reportDues as $index => $due)
-                                <div class="due-row grid gap-2 rounded-lg bg-white p-3 sm:grid-cols-[minmax(0,1fr)_140px_130px_minmax(0,1fr)_36px]">
-                                    <input name="dues[{{ $index }}][party_name]" value="{{ old('dues.'.$index.'.party_name', $due->party_name) }}" placeholder="ব্যক্তি/পক্ষের নাম" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                                    <select name="dues[{{ $index }}][direction]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                                        <option value="">পাওনা/দেনা</option>
-                                        <option value="receivable" @selected(old('dues.'.$index.'.direction', $due->direction) === 'receivable')>আমার পাওনা</option>
-                                        <option value="payable" @selected(old('dues.'.$index.'.direction', $due->direction) === 'payable')>আমার দেনা</option>
-                                    </select>
-                                    <input type="number" step="0.01" min="0" name="dues[{{ $index }}][amount]" value="{{ old('dues.'.$index.'.amount', $due->amount) }}" placeholder="টাকা" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                                    <input name="dues[{{ $index }}][notes]" value="{{ old('dues.'.$index.'.notes', $due->notes) }}" placeholder="বিবরণ (ঐচ্ছিক)" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                                    <button type="button" onclick="removeDueRow(this)" aria-label="বাকি সরান" class="rounded-lg bg-rose-50 text-rose-600">×</button>
-                                </div>
-                            @empty
-                                <div class="due-row grid gap-2 rounded-lg bg-white p-3 sm:grid-cols-[minmax(0,1fr)_140px_130px_minmax(0,1fr)_36px]">
-                                    <input name="dues[0][party_name]" placeholder="ব্যক্তি/পক্ষের নাম" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                                    <select name="dues[0][direction]" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                                        <option value="">পাওনা/দেনা</option>
-                                        <option value="receivable">আমার পাওনা</option>
-                                        <option value="payable">আমার দেনা</option>
-                                    </select>
-                                    <input type="number" step="0.01" min="0" name="dues[0][amount]" value="0" placeholder="টাকা" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                                    <input name="dues[0][notes]" placeholder="বিবরণ (ঐচ্ছিক)" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                                    <button type="button" onclick="removeDueRow(this)" aria-label="বাকি সরান" class="rounded-lg bg-rose-50 text-rose-600">×</button>
-                                </div>
-                            @endforelse
-                        </div>
-                    </div>
-
                     <div class="mt-4">
                         <label class="mb-1 block text-xs font-bold text-slate-600">নোট (ঐচ্ছিক)</label>
                         <textarea name="notes" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="আজকের হিসাব বা বিশেষ নোট">{{ old('notes', $report->notes ?? '') }}</textarea>
@@ -243,7 +360,7 @@
             </section>
 
             <aside class="space-y-6">
-                <section class="no-print rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <section class="no-print scroll-mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                     <h2 class="mb-3 text-sm font-bold text-slate-900">পাসওয়ার্ড পরিবর্তন</h2>
                     <form method="POST" action="{{ route('bkash-agent.password.update') }}" class="space-y-2">
                         @csrf @method('PUT')
@@ -253,8 +370,11 @@
                         <button class="w-full rounded-lg bg-slate-800 px-4 py-2 text-xs font-bold text-white">পাসওয়ার্ড আপডেট</button>
                     </form>
                 </section>
-                <section class="no-print rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <h2 class="mb-3 text-sm font-bold text-slate-900">সাম্প্রতিক হিসাব</h2>
+                <section id="history" class="no-print scroll-mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div class="mb-3 flex items-center justify-between gap-2">
+                        <h2 class="text-sm font-bold text-slate-900">সাম্প্রতিক হিসাব</h2>
+                        <a href="#daily-report" class="rounded-lg bg-indigo-50 px-3 py-2 text-[11px] font-bold text-indigo-700">+ নতুন রিপোর্ট</a>
+                    </div>
                     <div class="space-y-2">
                         @forelse($reports as $item)
                             <a href="{{ route('bkash-agent.dashboard', ['date' => $item->report_date->toDateString()]) }}" class="block rounded-xl border border-slate-200 p-3 hover:border-indigo-300 hover:bg-indigo-50/40">
@@ -272,10 +392,22 @@
         @if($report)
             <section class="print-report mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                 <div class="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                        <p class="text-xs font-bold uppercase tracking-widest text-indigo-600">দিনশেষের আর্থিক রিপোর্ট</p>
-                        <h2 class="mt-1 text-xl font-black text-slate-900">{{ auth()->user()->name }}</h2>
-                        <p class="mt-1 text-sm text-slate-500">{{ $report->report_date->format('d M Y') }}</p>
+                    <div class="flex items-start gap-3">
+                        @if($agentSettings->logo_url)
+                            <img src="{{ $agentSettings->logo_url }}" alt="{{ $agentSettings->organization_name }}" class="h-14 w-14 rounded-xl border border-slate-200 bg-white object-contain p-1">
+                        @endif
+                        <div>
+                            <p class="text-xs font-bold uppercase tracking-widest text-indigo-600">দিনশেষের আর্থিক রিপোর্ট</p>
+                            <h2 class="mt-1 text-xl font-black text-slate-900">{{ $agentSettings->organization_name }}</h2>
+                            <p class="mt-1 text-sm text-slate-500">{{ $report->report_date->format('d M Y') }}</p>
+                            <p class="mt-1 text-xs text-slate-500">প্রস্তুত করেছেন: {{ auth()->user()->name }}</p>
+                            @if($agentSettings->phone || $agentSettings->email)
+                                <p class="mt-1 text-xs text-slate-500">{{ $agentSettings->phone }}{{ $agentSettings->phone && $agentSettings->email ? ' · ' : '' }}{{ $agentSettings->email }}</p>
+                            @endif
+                            @if($agentSettings->address)
+                                <p class="mt-1 text-xs text-slate-500">{{ $agentSettings->address }}</p>
+                            @endif
+                        </div>
                     </div>
                     <button type="button" onclick="window.print()" class="no-print rounded-lg bg-slate-800 px-4 py-2 text-xs font-bold text-white">রিপোর্ট প্রিন্ট / PDF</button>
                 </div>
@@ -290,7 +422,9 @@
                         <thead><tr class="border-b border-slate-200 text-xs text-slate-500"><th class="py-2 pr-3">একাউন্ট</th><th class="py-2 pr-3">নম্বর / ধরন</th><th class="py-2 pr-3 text-right">আগের ব্যালেন্স</th><th class="py-2 pr-3 text-right">মূলধন যোগ</th><th class="py-2 pr-3 text-right">উত্তোলন</th><th class="py-2 text-right">দিনশেষ</th></tr></thead>
                         <tbody>
                             @foreach($report->accounts as $entry)
-                                @php($openingEntry = $previousReport?->accounts->firstWhere('agent_account_id', $entry->agent_account_id))
+                                @php
+                                    $openingEntry = $previousReport?->accounts->firstWhere('agent_account_id', $entry->agent_account_id);
+                                @endphp
                                 <tr class="border-b border-slate-100">
                                     <td class="py-2 pr-3 font-semibold">{{ $entry->account_name }}</td>
                                     <td class="py-2 pr-3">{{ $entry->account_number ?: '—' }} · {{ $entry->account_type === 'agent' ? 'এজেন্ট' : ($entry->account_type === 'personal' ? 'পারসোনাল' : '—') }}</td>
@@ -311,13 +445,13 @@
                     </table>
                 </div>
                 <div class="mt-5">
-                    <h3 class="mb-2 text-sm font-bold text-slate-800">দিনশেষের পাওনা ও দেনা</h3>
+                    <h3 class="mb-2 text-sm font-bold text-slate-800">এই তারিখ পর্যন্ত পাওনা ও দেনা</h3>
                     <div class="overflow-x-auto">
                         <table class="w-full min-w-[420px] text-left text-sm">
-                            <thead><tr class="border-b border-slate-200 text-xs text-slate-500"><th class="py-2 pr-3">ব্যক্তি/পক্ষ</th><th class="py-2 pr-3">ধরন</th><th class="py-2 pr-3">বিবরণ</th><th class="py-2 text-right">বাকি</th></tr></thead>
+                            <thead><tr class="border-b border-slate-200 text-xs text-slate-500"><th class="py-2 pr-3">ব্যক্তি/পক্ষ</th><th class="py-2 pr-3">মোবাইল</th><th class="py-2 pr-3 text-right">আমার পাওনা</th><th class="py-2 text-right">আমার দেনা</th></tr></thead>
                             <tbody>
-                                @forelse($report->dues as $due)
-                                    <tr class="border-b border-slate-100"><td class="py-2 pr-3 font-semibold">{{ $due->party_name }}</td><td class="py-2 pr-3">{{ $due->direction === 'receivable' ? 'আমার পাওনা' : 'আমার দেনা' }}</td><td class="py-2 pr-3">{{ $due->notes ?: '—' }}</td><td class="py-2 text-right font-bold">৳{{ number_format((float)$due->amount,2) }}</td></tr>
+                                @forelse($activePartyBalances as $balance)
+                                    <tr class="border-b border-slate-100"><td class="py-2 pr-3 font-semibold">{{ $balance->party->name }}</td><td class="py-2 pr-3">{{ $balance->party->phone ?: '—' }}</td><td class="py-2 pr-3 text-right font-bold">৳{{ number_format($balance->receivable / 100,2) }}</td><td class="py-2 text-right font-bold">৳{{ number_format($balance->payable / 100,2) }}</td></tr>
                                 @empty
                                     <tr><td colspan="4" class="py-2 text-slate-500">কোনো বাকি নেই</td></tr>
                                 @endforelse
@@ -334,32 +468,5 @@
             </section>
         @endif
     </div>
-    <template id="dueRowTemplate">
-        <div class="due-row grid gap-2 rounded-lg bg-white p-3 sm:grid-cols-[minmax(0,1fr)_140px_130px_minmax(0,1fr)_36px]">
-            <input data-field="party_name" placeholder="ব্যক্তি/পক্ষের নাম" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            <select data-field="direction" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                <option value="">পাওনা/দেনা</option>
-                <option value="receivable">আমার পাওনা</option>
-                <option value="payable">আমার দেনা</option>
-            </select>
-            <input data-field="amount" type="number" step="0.01" min="0" value="0" placeholder="টাকা" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            <input data-field="notes" placeholder="বিবরণ (ঐচ্ছিক)" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            <button type="button" onclick="removeDueRow(this)" aria-label="বাকি সরান" class="rounded-lg bg-rose-50 text-rose-600">×</button>
-        </div>
-    </template>
-    <script>
-        let nextDueIndex = {{ $reportDues->count() }};
-        function addDueRow() {
-            const fragment = document.getElementById('dueRowTemplate').content.cloneNode(true);
-            fragment.querySelectorAll('[data-field]').forEach((input) => {
-                input.name = `dues[${nextDueIndex}][${input.dataset.field}]`;
-            });
-            nextDueIndex += 1;
-            document.getElementById('dueRows').appendChild(fragment);
-        }
-        function removeDueRow(button) {
-            button.closest('.due-row').remove();
-        }
-    </script>
 </body>
 </html>

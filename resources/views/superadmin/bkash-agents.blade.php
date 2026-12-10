@@ -79,12 +79,13 @@
                                         @endforeach
                                     </div>
                                 @endif
-                                @if($latest->dues->isNotEmpty())
+                                @if(($agentPartyBalances[$agent->id] ?? collect())->isNotEmpty())
                                     <div class="mt-2 flex flex-wrap gap-2">
-                                        @foreach($latest->dues as $due)
+                                        @foreach($agentPartyBalances[$agent->id] as $balance)
                                             <span class="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs">
-                                                {{ $due->party_name }} · {{ $due->direction === 'receivable' ? 'পাওনা' : 'দেনা' }}:
-                                                <b>৳{{ number_format((float)$due->amount,2) }}</b>
+                                                {{ $balance->party->name }}
+                                                @if($balance->receivable) · পাওনা <b>৳{{ number_format($balance->receivable / 100,2) }}</b> @endif
+                                                @if($balance->payable) · দেনা <b>৳{{ number_format($balance->payable / 100,2) }}</b> @endif
                                             </span>
                                         @endforeach
                                     </div>

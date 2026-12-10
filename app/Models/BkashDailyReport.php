@@ -84,8 +84,10 @@ class BkashDailyReport extends Model
 
     private function netDuesInMinorUnits(): int
     {
-        return $this->dues->sum(fn (BkashDailyReportDue $due) => self::toMinorUnits($due->amount)
-            * ($due->direction === 'receivable' ? 1 : -1));
+        return BkashAgentLedgerEntry::netDuesForAgentAsOf(
+            (int) $this->agent_id,
+            $this->report_date->toDateString()
+        );
     }
 
     public static function toMinorUnits($amount): int

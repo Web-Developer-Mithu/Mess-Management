@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\BkashAgentAccount;
+use App\Models\BkashAgentLedgerEntry;
+use App\Models\BkashAgentParty;
 use App\Models\BkashDailyReport;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -10,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -20,20 +23,23 @@ class BkashAgentController extends Controller
     {
         $agents = User::where('role', User::ROLE_BKASH_AGENT)
             ->with(['bkashReports' => function ($query) {
-                $query->latest('report_date')->latest('id')->limit(1)->with(['accounts', 'dues']);
+                $query->latest('report_date')->latest('id')->limit(1)->with('accounts');
             }])
             ->latest()
             ->get();
 
         $latestProfits = [];
+        $agentPartyBalances = [];
         foreach ($agents as $agent) {
             $latest = $agent->bkashReports->first();
             if ($latest) {
                 $latestProfits[$agent->id] = $latest->dailyProfit($this->previousReportFor($latest));
+                $agentPartyBalances[$agent->id] = BkashAgentParty::balancesForAgentAsOf($agent->id, $latest->report_date->toDateString())
+                    ->filter(fn ($balance) => $balance->receivable !== 0 || $balance->payable !== 0);
             }
         }
 
-        return view('superadmin.bkash-agents', compact('agents', 'latestProfits'));
+        return view('superadmin.bkash-agents', compact('agents', 'latestProfits', 'agentPartyBalances'));
     }
 
     public function storeAgent(Request $request): RedirectResponse
@@ -89,18 +95,35 @@ class BkashAgentController extends Controller
     public function dashboard(Request $request): View
     {
         $user = auth()->user();
+        $agentSettings = $user->bkashSettings()->firstOrCreate([], [
+            'organization_name' => $user->name,
+        ]);
         $selectedDate = $request->validate([
             'date' => ['sometimes', 'date'],
         ])['date'] ?? now()->toDateString();
 
         $report = BkashDailyReport::where('agent_id', $user->id)
             ->where('report_date', $selectedDate)
-            ->with(['accounts', 'dues'])
+            ->with('accounts')
             ->first();
 
         $agentAccounts = $user->bkashAccounts()->orderBy('account_name')->get();
+        $parties = $user->bkashParties()->withCount('ledgerEntries')->orderBy('name')->get();
+        $partyBalances = BkashAgentParty::balancesForAgentAsOf($user->id, $selectedDate);
+        $activePartyBalances = $partyBalances->filter(fn ($balance) => $balance->receivable !== 0 || $balance->payable !== 0);
+        $ledgerEntries = BkashAgentLedgerEntry::whereHas('party', fn ($query) => $query->where('agent_id', $user->id))
+            ->where('entry_date', $selectedDate)
+            ->with('party')
+            ->latest('id')
+            ->get();
+        $ledgerTypeLabels = [
+            BkashAgentLedgerEntry::TYPE_RECEIVABLE_INCREASE => 'আমার পাওনা বাড়ল',
+            BkashAgentLedgerEntry::TYPE_RECEIVABLE_DECREASE => 'পাওনা আদায়',
+            BkashAgentLedgerEntry::TYPE_PAYABLE_INCREASE => 'আমার দেনা বাড়ল',
+            BkashAgentLedgerEntry::TYPE_PAYABLE_DECREASE => 'দেনা পরিশোধ',
+        ];
         $summaryReport = BkashDailyReport::where('agent_id', $user->id)
-            ->with(['accounts', 'dues'])
+            ->with('accounts')
             ->latest('report_date')
             ->latest('id')
             ->first();
@@ -117,12 +140,11 @@ class BkashAgentController extends Controller
         $previousReport = $report
             ? $this->previousReportFor($report)
             : $this->previousReportBeforeDate($user->id, $selectedDate);
-        $reportDues = $report ? $report->dues : ($previousReport?->dues ?? collect());
         $reportProfit = $report ? $report->dailyProfit($previousReport) : null;
         $reportPreviousClosing = $previousReport ? $previousReport->netAssetsInMinorUnits() / 100 : 0;
 
         $reports = BkashDailyReport::where('agent_id', $user->id)
-            ->with(['accounts', 'dues'])
+            ->with('accounts')
             ->latest('report_date')
             ->latest('id')
             ->paginate(15)
@@ -134,9 +156,14 @@ class BkashAgentController extends Controller
         }
 
         return view('bkash-agent.dashboard', compact(
+            'agentSettings',
             'agentAccounts',
+            'parties',
+            'partyBalances',
+            'activePartyBalances',
+            'ledgerEntries',
+            'ledgerTypeLabels',
             'report',
-            'reportDues',
             'previousReport',
             'reportPreviousClosing',
             'reportProfit',
@@ -148,6 +175,54 @@ class BkashAgentController extends Controller
             'totalCurrentBalanceInMinorUnits',
             'totalProfitLoss'
         ));
+    }
+
+    public function settings(): View
+    {
+        $user = auth()->user();
+        $agentSettings = $user->bkashSettings()->firstOrCreate([], [
+            'organization_name' => $user->name,
+        ]);
+
+        return view('bkash-agent.settings', compact('agentSettings'));
+    }
+
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $user = auth()->user();
+        $agentSettings = $user->bkashSettings()->firstOrCreate([], [
+            'organization_name' => $user->name,
+        ]);
+        $validated = $request->validate([
+            'organization_name' => ['required', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:32'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'address' => ['nullable', 'string', 'max:1000'],
+            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_logo' => ['nullable', 'boolean'],
+        ]);
+
+        $oldLogo = $agentSettings->logo_path;
+        $attributes = [
+            'organization_name' => $validated['organization_name'],
+            'phone' => $validated['phone'] ?? null,
+            'email' => $validated['email'] ?? null,
+            'address' => $validated['address'] ?? null,
+        ];
+
+        if ($request->boolean('remove_logo')) {
+            $attributes['logo_path'] = null;
+        } elseif ($request->hasFile('logo')) {
+            $attributes['logo_path'] = $request->file('logo')->store('bkash-agent-logos', 'public');
+        }
+
+        $agentSettings->update($attributes);
+
+        if ($oldLogo && $oldLogo !== $agentSettings->logo_path) {
+            Storage::disk('public')->delete($oldLogo);
+        }
+
+        return redirect()->route('bkash-agent.settings')->with('success', 'প্রতিষ্ঠানের তথ্য আপডেট হয়েছে।');
     }
 
     public function storeAccount(Request $request): RedirectResponse
@@ -199,6 +274,127 @@ class BkashAgentController extends Controller
         return back()->with('success', 'একাউন্টটি তালিকা থেকে সরানো হয়েছে। আগের রিপোর্টের তথ্য অক্ষত আছে।');
     }
 
+    public function storeParty(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:32'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        auth()->user()->bkashParties()->create($validated);
+
+        return back()->with('success', 'ব্যক্তি/পক্ষ লেজারে যোগ হয়েছে। এখন তারিখসহ লেনদেন এন্ট্রি করতে পারবেন।');
+    }
+
+    public function updateParty(Request $request, BkashAgentParty $party): RedirectResponse
+    {
+        $this->ensureCurrentAgentOwnsParty($party);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:32'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $party->update($validated);
+
+        return back()->with('success', 'ব্যক্তি/পক্ষের তথ্য আপডেট হয়েছে।');
+    }
+
+    public function destroyParty(BkashAgentParty $party): RedirectResponse
+    {
+        $this->ensureCurrentAgentOwnsParty($party);
+
+        if ($party->ledgerEntries()->exists()) {
+            return back()->withErrors(['party' => 'লেনদেনের ইতিহাস আছে এমন পক্ষ মুছতে পারবেন না।']);
+        }
+
+        $party->delete();
+
+        return back()->with('success', 'ব্যক্তি/পক্ষ লেজার থেকে সরানো হয়েছে।');
+    }
+
+    public function storeLedgerEntry(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'party_id' => [
+                'required',
+                Rule::exists('bkash_agent_parties', 'id')
+                    ->where(fn ($query) => $query->where('agent_id', auth()->id())),
+            ],
+            'entry_date' => ['required', 'date'],
+            'transaction_type' => ['required', Rule::in(BkashAgentLedgerEntry::TYPES)],
+            'amount' => ['required', 'numeric', 'decimal:0,2', 'gt:0'],
+            'description' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        DB::transaction(function () use ($validated) {
+            $party = BkashAgentParty::where('agent_id', auth()->id())
+                ->lockForUpdate()
+                ->findOrFail($validated['party_id']);
+            $balance = BkashAgentParty::balancesForAgentAsOf(
+                (int) auth()->id(),
+                $validated['entry_date']
+            )->firstWhere('party.id', $party->id);
+            $outstanding = match ($validated['transaction_type']) {
+                BkashAgentLedgerEntry::TYPE_RECEIVABLE_DECREASE => $balance->receivable,
+                BkashAgentLedgerEntry::TYPE_PAYABLE_DECREASE => $balance->payable,
+                default => null,
+            };
+
+            if ($outstanding !== null && BkashDailyReport::toMinorUnits($validated['amount']) > $outstanding) {
+                throw ValidationException::withMessages([
+                    'amount' => $validated['transaction_type'] === BkashAgentLedgerEntry::TYPE_RECEIVABLE_DECREASE
+                        ? 'এই তারিখ পর্যন্ত পাওনার চেয়ে বেশি টাকা আদায় করা যাবে না।'
+                        : 'এই তারিখ পর্যন্ত দেনার চেয়ে বেশি টাকা পরিশোধ করা যাবে না।',
+                ]);
+            }
+
+            $party->ledgerEntries()->create($validated);
+        });
+
+        return redirect()->route('bkash-agent.dashboard', ['date' => $validated['entry_date']])
+            ->with('success', 'তারিখসহ লেজার লেনদেন সংরক্ষিত হয়েছে।');
+    }
+
+    public function destroyLedgerEntry(BkashAgentLedgerEntry $entry): RedirectResponse
+    {
+        $entry->load('party');
+        $this->ensureCurrentAgentOwnsParty($entry->party);
+        $date = $entry->entry_date->toDateString();
+
+        DB::transaction(function () use ($entry) {
+            $party = BkashAgentParty::whereKey($entry->party_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $balances = ['receivable' => 0, 'payable' => 0];
+            $remainingEntries = $party->ledgerEntries()
+                ->where('id', '<>', $entry->id)
+                ->orderBy('entry_date')
+                ->orderBy('id')
+                ->get();
+
+            foreach ($remainingEntries as $remainingEntry) {
+                $balanceType = str_starts_with($remainingEntry->transaction_type, 'receivable_')
+                    ? 'receivable'
+                    : 'payable';
+                $balances[$balanceType] += $remainingEntry->outstandingEffectInMinorUnits();
+
+                if ($balances[$balanceType] < 0) {
+                    throw ValidationException::withMessages([
+                        'ledger' => 'এই এন্ট্রি মুছলে পরবর্তী আদায় বা পরিশোধের হিসাব বকেয়ার চেয়ে বেশি হবে।',
+                    ]);
+                }
+            }
+
+            $entry->delete();
+        });
+
+        return redirect()->route('bkash-agent.dashboard', ['date' => $date])
+            ->with('success', 'লেজার এন্ট্রি মুছে ফেলা হয়েছে।');
+    }
+
     public function storeReport(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -213,11 +409,6 @@ class BkashAgentController extends Controller
             'account_capital_added.*' => ['required', 'numeric', 'decimal:0,2', 'min:0'],
             'account_capital_withdrawn' => ['nullable', 'array'],
             'account_capital_withdrawn.*' => ['required', 'numeric', 'decimal:0,2', 'min:0'],
-            'dues' => ['nullable', 'array', 'max:100'],
-            'dues.*.party_name' => ['nullable', 'string', 'max:255'],
-            'dues.*.direction' => ['nullable', Rule::in(['receivable', 'payable'])],
-            'dues.*.amount' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
-            'dues.*.notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $accounts = auth()->user()->bkashAccounts()->orderBy('id')->get();
@@ -245,31 +436,6 @@ class BkashAgentController extends Controller
             }
         }
 
-        $dues = [];
-        foreach ($validated['dues'] ?? [] as $due) {
-            $partyName = trim($due['party_name'] ?? '');
-            $direction = $due['direction'] ?? null;
-            $amount = $due['amount'] ?? null;
-            $notes = trim($due['notes'] ?? '');
-
-            if ($partyName === '' && $direction === null && ($amount === null || BkashDailyReport::toMinorUnits($amount) === 0) && $notes === '') {
-                continue;
-            }
-
-            if ($partyName === '' || $direction === null || $amount === null) {
-                throw ValidationException::withMessages([
-                    'dues' => 'প্রতিটি বাকি এন্ট্রিতে পক্ষের নাম, পাওনা/দেনা এবং পরিমাণ পূরণ করুন।',
-                ]);
-            }
-
-            $dues[] = [
-                'party_name' => $partyName,
-                'direction' => $direction,
-                'amount' => $amount,
-                'notes' => $notes ?: null,
-            ];
-        }
-
         $capitalAddedInMinorUnits = BkashDailyReport::toMinorUnits($validated['hand_cash_capital_added']);
         $capitalWithdrawnInMinorUnits = BkashDailyReport::toMinorUnits($validated['hand_cash_capital_withdrawn']);
         foreach ($accounts as $account) {
@@ -277,7 +443,7 @@ class BkashAgentController extends Controller
             $capitalWithdrawnInMinorUnits += BkashDailyReport::toMinorUnits($accountCapitalWithdrawn[$account->id]);
         }
 
-        DB::transaction(function () use ($validated, $accounts, $balances, $accountCapitalAdded, $accountCapitalWithdrawn, $capitalAddedInMinorUnits, $capitalWithdrawnInMinorUnits, $dues) {
+        DB::transaction(function () use ($validated, $accounts, $balances, $accountCapitalAdded, $accountCapitalWithdrawn, $capitalAddedInMinorUnits, $capitalWithdrawnInMinorUnits) {
             $report = BkashDailyReport::updateOrCreate(
                 [
                     'agent_id' => auth()->id(),
@@ -294,7 +460,6 @@ class BkashAgentController extends Controller
             );
 
             $report->accounts()->delete();
-            $report->dues()->delete();
 
             foreach ($accounts as $account) {
                 $report->accounts()->create([
@@ -307,8 +472,6 @@ class BkashAgentController extends Controller
                     'capital_withdrawn' => $accountCapitalWithdrawn[$account->id],
                 ]);
             }
-
-            $report->dues()->createMany($dues);
         });
 
         return redirect()->route('bkash-agent.dashboard', ['date' => $validated['report_date']])
@@ -319,7 +482,7 @@ class BkashAgentController extends Controller
     {
         return BkashDailyReport::where('agent_id', $report->agent_id)
             ->where('report_date', '<', $report->report_date->toDateString())
-            ->with(['accounts', 'dues'])
+            ->with('accounts')
             ->latest('report_date')
             ->first();
     }
@@ -328,7 +491,7 @@ class BkashAgentController extends Controller
     {
         return BkashDailyReport::where('agent_id', $agentId)
             ->where('report_date', '<', $date)
-            ->with(['accounts', 'dues'])
+            ->with('accounts')
             ->latest('report_date')
             ->first();
     }
@@ -336,6 +499,11 @@ class BkashAgentController extends Controller
     private function ensureCurrentAgentOwnsAccount(BkashAgentAccount $account): void
     {
         abort_unless((int) $account->agent_id === (int) auth()->id(), 404);
+    }
+
+    private function ensureCurrentAgentOwnsParty(BkashAgentParty $party): void
+    {
+        abort_unless((int) $party->agent_id === (int) auth()->id(), 404);
     }
 
     public function leaveImpersonation(): RedirectResponse

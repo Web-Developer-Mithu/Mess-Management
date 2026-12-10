@@ -134,6 +134,13 @@ Route::middleware(['auth', 'writer'])->group(function () {
 
 Route::middleware(['auth', 'bkash.agent'])->group(function () {
     Route::get('/bkash-agent', [\App\Http\Controllers\BkashAgentController::class, 'dashboard'])->name('bkash-agent.dashboard');
+    Route::get('/bkash-agent/settings', [\App\Http\Controllers\BkashAgentController::class, 'settings'])->name('bkash-agent.settings');
+    Route::put('/bkash-agent/settings', [\App\Http\Controllers\BkashAgentController::class, 'updateSettings'])->name('bkash-agent.settings.update');
+    Route::post('/bkash-agent/parties', [\App\Http\Controllers\BkashAgentController::class, 'storeParty'])->name('bkash-agent.parties.store');
+    Route::put('/bkash-agent/parties/{party}', [\App\Http\Controllers\BkashAgentController::class, 'updateParty'])->name('bkash-agent.parties.update');
+    Route::delete('/bkash-agent/parties/{party}', [\App\Http\Controllers\BkashAgentController::class, 'destroyParty'])->name('bkash-agent.parties.destroy');
+    Route::post('/bkash-agent/ledger', [\App\Http\Controllers\BkashAgentController::class, 'storeLedgerEntry'])->name('bkash-agent.ledger.store');
+    Route::delete('/bkash-agent/ledger/{entry}', [\App\Http\Controllers\BkashAgentController::class, 'destroyLedgerEntry'])->name('bkash-agent.ledger.destroy');
     Route::post('/bkash-agent/accounts', [\App\Http\Controllers\BkashAgentController::class, 'storeAccount'])->name('bkash-agent.accounts.store');
     Route::put('/bkash-agent/accounts/{account}', [\App\Http\Controllers\BkashAgentController::class, 'updateAccount'])->name('bkash-agent.accounts.update');
     Route::delete('/bkash-agent/accounts/{account}', [\App\Http\Controllers\BkashAgentController::class, 'destroyAccount'])->name('bkash-agent.accounts.destroy');

@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -12,9 +14,13 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, Notifiable;
 
     const ROLE_SUPER_ADMIN = 'super_admin';
+
     const ROLE_MESS_ADMIN = 'mess_admin';
+
     const ROLE_MEMBER = 'member';
+
     const ROLE_WRITER = 'writer';
+
     const ROLE_BKASH_AGENT = 'bkash_agent';
 
     protected $fillable = [
@@ -69,6 +75,16 @@ class User extends Authenticatable
     public function bkashAccounts()
     {
         return $this->hasMany(BkashAgentAccount::class, 'agent_id');
+    }
+
+    public function bkashParties(): HasMany
+    {
+        return $this->hasMany(BkashAgentParty::class, 'agent_id');
+    }
+
+    public function bkashSettings(): HasOne
+    {
+        return $this->hasOne(BkashAgentSetting::class, 'agent_id');
     }
 
     public function isSuperAdmin(): bool
