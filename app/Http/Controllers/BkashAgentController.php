@@ -20,7 +20,7 @@ class BkashAgentController extends Controller
     {
         $agents = User::where('role', User::ROLE_BKASH_AGENT)
             ->with(['bkashReports' => function ($query) {
-                $query->latest('report_date')->latest('id')->limit(1)->with('accounts');
+                $query->latest('report_date')->latest('id')->limit(1)->with(['accounts', 'dues']);
             }])
             ->latest()
             ->get();
@@ -95,28 +95,34 @@ class BkashAgentController extends Controller
 
         $report = BkashDailyReport::where('agent_id', $user->id)
             ->where('report_date', $selectedDate)
-            ->with('accounts')
+            ->with(['accounts', 'dues'])
             ->first();
 
         $agentAccounts = $user->bkashAccounts()->orderBy('account_name')->get();
         $summaryReport = BkashDailyReport::where('agent_id', $user->id)
-            ->with('accounts')
+            ->with(['accounts', 'dues'])
             ->latest('report_date')
             ->latest('id')
             ->first();
-        $totalDepositsInMinorUnits = BkashDailyReport::where('agent_id', $user->id)
+        $totalCapitalAddedInMinorUnits = BkashDailyReport::where('agent_id', $user->id)
             ->sum('capital_deposit');
-        $totalDepositsInMinorUnits = BkashDailyReport::toMinorUnits($totalDepositsInMinorUnits);
+        $totalCapitalWithdrawnInMinorUnits = BkashDailyReport::where('agent_id', $user->id)
+            ->sum('capital_withdrawal');
+        $netCapitalInMinorUnits = BkashDailyReport::toMinorUnits($totalCapitalAddedInMinorUnits)
+            - BkashDailyReport::toMinorUnits($totalCapitalWithdrawnInMinorUnits);
         $totalCurrentBalanceInMinorUnits = $summaryReport
-            ? $summaryReport->closingBalanceInMinorUnits()
+            ? $summaryReport->netAssetsInMinorUnits()
             : 0;
-        $totalProfitLoss = ($totalCurrentBalanceInMinorUnits - $totalDepositsInMinorUnits) / 100;
-        $previousReport = $report ? $this->previousReportFor($report) : null;
+        $totalProfitLoss = ($totalCurrentBalanceInMinorUnits - $netCapitalInMinorUnits) / 100;
+        $previousReport = $report
+            ? $this->previousReportFor($report)
+            : $this->previousReportBeforeDate($user->id, $selectedDate);
+        $reportDues = $report ? $report->dues : ($previousReport?->dues ?? collect());
         $reportProfit = $report ? $report->dailyProfit($previousReport) : null;
-        $reportPreviousClosing = $previousReport ? $previousReport->closingBalance() : 0;
+        $reportPreviousClosing = $previousReport ? $previousReport->netAssetsInMinorUnits() / 100 : 0;
 
         $reports = BkashDailyReport::where('agent_id', $user->id)
-            ->with('accounts')
+            ->with(['accounts', 'dues'])
             ->latest('report_date')
             ->latest('id')
             ->paginate(15)
@@ -130,13 +136,15 @@ class BkashAgentController extends Controller
         return view('bkash-agent.dashboard', compact(
             'agentAccounts',
             'report',
+            'reportDues',
+            'previousReport',
             'reportPreviousClosing',
             'reportProfit',
             'reportProfits',
             'reports',
             'selectedDate',
             'summaryReport',
-            'totalDepositsInMinorUnits',
+            'netCapitalInMinorUnits',
             'totalCurrentBalanceInMinorUnits',
             'totalProfitLoss'
         ));
@@ -195,44 +203,98 @@ class BkashAgentController extends Controller
     {
         $validated = $request->validate([
             'report_date' => ['required', 'date'],
-            'capital_deposit' => ['required', 'numeric', 'min:0'],
-            'hand_cash' => ['required', 'numeric', 'min:0'],
+            'hand_cash' => ['required', 'numeric', 'decimal:0,2', 'min:0'],
+            'hand_cash_capital_added' => ['required', 'numeric', 'decimal:0,2', 'min:0'],
+            'hand_cash_capital_withdrawn' => ['required', 'numeric', 'decimal:0,2', 'min:0'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'account_balances' => ['nullable', 'array'],
-            'account_balances.*' => ['required', 'numeric', 'min:0'],
+            'account_balances.*' => ['required', 'numeric', 'decimal:0,2', 'min:0'],
+            'account_capital_added' => ['nullable', 'array'],
+            'account_capital_added.*' => ['required', 'numeric', 'decimal:0,2', 'min:0'],
+            'account_capital_withdrawn' => ['nullable', 'array'],
+            'account_capital_withdrawn.*' => ['required', 'numeric', 'decimal:0,2', 'min:0'],
+            'dues' => ['nullable', 'array', 'max:100'],
+            'dues.*.party_name' => ['nullable', 'string', 'max:255'],
+            'dues.*.direction' => ['nullable', Rule::in(['receivable', 'payable'])],
+            'dues.*.amount' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
+            'dues.*.notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $accounts = auth()->user()->bkashAccounts()->orderBy('id')->get();
         $balances = $validated['account_balances'] ?? [];
+        $accountCapitalAdded = $validated['account_capital_added'] ?? [];
+        $accountCapitalWithdrawn = $validated['account_capital_withdrawn'] ?? [];
         $ownedIds = $accounts->modelKeys();
-        $submittedIds = array_map('intval', array_keys($balances));
+        $accountInputs = [$balances, $accountCapitalAdded, $accountCapitalWithdrawn];
 
-        if (array_diff($submittedIds, $ownedIds)) {
-            throw ValidationException::withMessages([
-                'account_balances' => 'অন্য এজেন্টের একাউন্টে হিসাব দেওয়া যাবে না।',
-            ]);
+        foreach ($accountInputs as $input) {
+            if (array_diff(array_map('intval', array_keys($input)), $ownedIds)) {
+                throw ValidationException::withMessages([
+                    'account_balances' => 'অন্য এজেন্টের একাউন্টে হিসাব দেওয়া যাবে না।',
+                ]);
+            }
         }
 
-        if (array_diff($ownedIds, $submittedIds)) {
-            throw ValidationException::withMessages([
-                'account_balances' => 'তালিকার প্রতিটি একাউন্টের দিনের শেষ ব্যালেন্স দিতে হবে।',
-            ]);
+        foreach ($accounts as $account) {
+            if (! array_key_exists($account->id, $balances)
+                || ! array_key_exists($account->id, $accountCapitalAdded)
+                || ! array_key_exists($account->id, $accountCapitalWithdrawn)) {
+                throw ValidationException::withMessages([
+                    'account_balances' => 'প্রতিটি একাউন্টের ব্যালেন্স, মূলধন যোগ ও উত্তোলনের হিসাব দিতে হবে।',
+                ]);
+            }
         }
 
-        DB::transaction(function () use ($validated, $accounts, $balances) {
+        $dues = [];
+        foreach ($validated['dues'] ?? [] as $due) {
+            $partyName = trim($due['party_name'] ?? '');
+            $direction = $due['direction'] ?? null;
+            $amount = $due['amount'] ?? null;
+            $notes = trim($due['notes'] ?? '');
+
+            if ($partyName === '' && $direction === null && ($amount === null || BkashDailyReport::toMinorUnits($amount) === 0) && $notes === '') {
+                continue;
+            }
+
+            if ($partyName === '' || $direction === null || $amount === null) {
+                throw ValidationException::withMessages([
+                    'dues' => 'প্রতিটি বাকি এন্ট্রিতে পক্ষের নাম, পাওনা/দেনা এবং পরিমাণ পূরণ করুন।',
+                ]);
+            }
+
+            $dues[] = [
+                'party_name' => $partyName,
+                'direction' => $direction,
+                'amount' => $amount,
+                'notes' => $notes ?: null,
+            ];
+        }
+
+        $capitalAddedInMinorUnits = BkashDailyReport::toMinorUnits($validated['hand_cash_capital_added']);
+        $capitalWithdrawnInMinorUnits = BkashDailyReport::toMinorUnits($validated['hand_cash_capital_withdrawn']);
+        foreach ($accounts as $account) {
+            $capitalAddedInMinorUnits += BkashDailyReport::toMinorUnits($accountCapitalAdded[$account->id]);
+            $capitalWithdrawnInMinorUnits += BkashDailyReport::toMinorUnits($accountCapitalWithdrawn[$account->id]);
+        }
+
+        DB::transaction(function () use ($validated, $accounts, $balances, $accountCapitalAdded, $accountCapitalWithdrawn, $capitalAddedInMinorUnits, $capitalWithdrawnInMinorUnits, $dues) {
             $report = BkashDailyReport::updateOrCreate(
                 [
                     'agent_id' => auth()->id(),
                     'report_date' => $validated['report_date'],
                 ],
                 [
-                    'capital_deposit' => $validated['capital_deposit'],
+                    'capital_deposit' => number_format($capitalAddedInMinorUnits / 100, 2, '.', ''),
+                    'capital_withdrawal' => number_format($capitalWithdrawnInMinorUnits / 100, 2, '.', ''),
                     'hand_cash' => $validated['hand_cash'],
+                    'hand_cash_capital_added' => $validated['hand_cash_capital_added'],
+                    'hand_cash_capital_withdrawn' => $validated['hand_cash_capital_withdrawn'],
                     'notes' => $validated['notes'] ?? null,
                 ]
             );
 
             $report->accounts()->delete();
+            $report->dues()->delete();
 
             foreach ($accounts as $account) {
                 $report->accounts()->create([
@@ -241,8 +303,12 @@ class BkashAgentController extends Controller
                     'account_number' => $account->account_number,
                     'account_type' => $account->account_type,
                     'amount' => $balances[$account->id],
+                    'capital_added' => $accountCapitalAdded[$account->id],
+                    'capital_withdrawn' => $accountCapitalWithdrawn[$account->id],
                 ]);
             }
+
+            $report->dues()->createMany($dues);
         });
 
         return redirect()->route('bkash-agent.dashboard', ['date' => $validated['report_date']])
@@ -253,7 +319,16 @@ class BkashAgentController extends Controller
     {
         return BkashDailyReport::where('agent_id', $report->agent_id)
             ->where('report_date', '<', $report->report_date->toDateString())
-            ->with('accounts')
+            ->with(['accounts', 'dues'])
+            ->latest('report_date')
+            ->first();
+    }
+
+    private function previousReportBeforeDate(int $agentId, string $date): ?BkashDailyReport
+    {
+        return BkashDailyReport::where('agent_id', $agentId)
+            ->where('report_date', '<', $date)
+            ->with(['accounts', 'dues'])
             ->latest('report_date')
             ->first();
     }

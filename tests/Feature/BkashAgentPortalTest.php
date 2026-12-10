@@ -34,21 +34,46 @@ class BkashAgentPortalTest extends TestCase
 
         $this->post(route('bkash-agent.reports.store'), [
             'report_date' => '2026-12-09',
-            'capital_deposit' => '1000.00',
             'hand_cash' => '100.00',
+            'hand_cash_capital_added' => '0',
+            'hand_cash_capital_withdrawn' => '0',
+            'account_capital_added' => [
+                $account->id => '1000.00',
+                $personalAccount->id => '0.00',
+            ],
+            'account_capital_withdrawn' => [
+                $account->id => '0',
+                $personalAccount->id => '0',
+            ],
             'account_balances' => [
                 $account->id => '1200.00',
                 $personalAccount->id => '0.00',
+            ],
+            'dues' => [
+                ['party_name' => 'Customer One', 'direction' => 'receivable', 'amount' => '100.00'],
             ],
         ])->assertRedirect(route('bkash-agent.dashboard', ['date' => '2026-12-09']));
 
         $this->post(route('bkash-agent.reports.store'), [
             'report_date' => '2026-12-10',
-            'capital_deposit' => '100.00',
-            'hand_cash' => '150.00',
+            'hand_cash' => '90.00',
+            'hand_cash_capital_added' => '0',
+            'hand_cash_capital_withdrawn' => '10.00',
+            'account_capital_added' => [
+                $account->id => '100.00',
+                $personalAccount->id => '500.00',
+            ],
+            'account_capital_withdrawn' => [
+                $account->id => '20.00',
+                $personalAccount->id => '0',
+            ],
             'account_balances' => [
-                $account->id => '1300.00',
+                $account->id => '1290.00',
                 $personalAccount->id => '550.00',
+            ],
+            'dues' => [
+                ['party_name' => 'Customer One', 'direction' => 'receivable', 'amount' => '100.00'],
+                ['party_name' => 'Supplier Two', 'direction' => 'payable', 'amount' => '50.00'],
             ],
         ])->assertRedirect(route('bkash-agent.dashboard', ['date' => '2026-12-10']));
 
@@ -59,10 +84,12 @@ class BkashAgentPortalTest extends TestCase
             ->assertSeeText('এজেন্ট')
             ->assertSeeText('Personal Wallet')
             ->assertSeeText('পারসোনাল')
-            ->assertSee('1,100.00')
-            ->assertSee('900.00')
-            ->assertSee('2,000.00')
-            ->assertSee('600.00');
+            ->assertSeeText('Customer One')
+            ->assertSeeText('Supplier Two')
+            ->assertSee('1,570.00')
+            ->assertSee('410.00')
+            ->assertSee('1,980.00')
+            ->assertSee('10.00');
 
         $superAdmin = User::create([
             'name' => 'Super Admin',
@@ -75,7 +102,7 @@ class BkashAgentPortalTest extends TestCase
             ->get(route('superadmin.bkash-agents.index'))
             ->assertOk()
             ->assertSeeText('দিনের লাভ/ক্ষতি')
-            ->assertSee('600.00');
+            ->assertSee('10.00');
     }
 
     public function test_agent_cannot_edit_or_report_another_agents_account(): void
@@ -99,8 +126,9 @@ class BkashAgentPortalTest extends TestCase
         $this->from(route('bkash-agent.dashboard'))
             ->post(route('bkash-agent.reports.store'), [
                 'report_date' => '2026-12-10',
-                'capital_deposit' => '0',
                 'hand_cash' => '0',
+                'hand_cash_capital_added' => '0',
+                'hand_cash_capital_withdrawn' => '0',
                 'account_balances' => [$account->id => '500'],
             ])
             ->assertSessionHasErrors('account_balances');

@@ -59,11 +59,12 @@
                             </div>
                             <p class="mt-0.5 text-xs text-slate-500">{{ $agent->email }}</p>
                             @if($latest)
-                                <div class="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-5">
+                                <div class="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3 xl:grid-cols-6">
                                     <div class="rounded-lg bg-slate-50 p-2"><span class="block text-slate-500">সর্বশেষ তারিখ</span><b>{{ $latest->report_date->format('d M Y') }}</b></div>
-                                    <div class="rounded-lg bg-blue-50 p-2"><span class="block text-blue-600">মুলধন ডিপোজিট</span><b>৳{{ number_format((float)$latest->capital_deposit,2) }}</b></div>
+                                    <div class="rounded-lg bg-blue-50 p-2"><span class="block text-blue-600">মূলধন যোগ</span><b>৳{{ number_format((float)$latest->capital_deposit,2) }}</b></div>
+                                    <div class="rounded-lg bg-orange-50 p-2"><span class="block text-orange-700">মূলধন উত্তোলন</span><b>৳{{ number_format((float)$latest->capital_withdrawal,2) }}</b></div>
                                     <div class="rounded-lg bg-amber-50 p-2"><span class="block text-amber-700">হ্যান্ড ক্যাশ</span><b>৳{{ number_format((float)$latest->hand_cash,2) }}</b></div>
-                                    <div class="rounded-lg bg-emerald-50 p-2"><span class="block text-emerald-700">একাউন্ট ব্যালেন্স</span><b>৳{{ number_format($latest->totalAccountBalance(),2) }}</b></div>
+                                    <div class="rounded-lg bg-slate-100 p-2"><span class="block text-slate-600">নিট সম্পদ</span><b>৳{{ number_format($latest->netAssetsInMinorUnits() / 100,2) }}</b></div>
                                     <div class="{{ $latestProfits[$agent->id] >= 0 ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800' }} rounded-lg p-2"><span class="block">দিনের লাভ/ক্ষতি</span><b>৳{{ number_format($latestProfits[$agent->id],2) }}</b></div>
                                 </div>
                                 @if($latest->accounts->isNotEmpty())
@@ -74,6 +75,16 @@
                                                 @if($account->account_number) · {{ $account->account_number }} @endif
                                                 @if($account->account_type) ({{ $account->account_type === 'agent' ? 'এজেন্ট' : 'পারসোনাল' }}) @endif:
                                                 <b>৳{{ number_format((float)$account->amount,2) }}</b>
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                @endif
+                                @if($latest->dues->isNotEmpty())
+                                    <div class="mt-2 flex flex-wrap gap-2">
+                                        @foreach($latest->dues as $due)
+                                            <span class="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs">
+                                                {{ $due->party_name }} · {{ $due->direction === 'receivable' ? 'পাওনা' : 'দেনা' }}:
+                                                <b>৳{{ number_format((float)$due->amount,2) }}</b>
                                             </span>
                                         @endforeach
                                     </div>

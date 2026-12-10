@@ -16,10 +16,14 @@ class BkashDailyReportAccount extends Model
         'account_number',
         'account_type',
         'amount',
+        'capital_added',
+        'capital_withdrawn',
     ];
 
     protected $casts = [
         'amount' => 'decimal:2',
+        'capital_added' => 'decimal:2',
+        'capital_withdrawn' => 'decimal:2',
     ];
 
     public function report()
