@@ -26,7 +26,7 @@ class SiteSetting extends Model
     public static function defaults(): array
     {
         return [
-            'brand_name' => 'Mess Manager',
+            'brand_name' => 'Smart Management',
             'brand_logo_url' => null,
             'brand_logo_path' => null,
             'developer_title' => 'Sponsored & Developed By',

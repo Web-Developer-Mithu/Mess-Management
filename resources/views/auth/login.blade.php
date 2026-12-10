@@ -1,7 +1,7 @@
 @php
     $siteBrand = \App\Models\SiteSetting::getCurrent();
-    $brandName = $siteBrand->brand_name ?: 'Mess Manager';
-    $brandLogo = $siteBrand->brand_logo_src ?: asset('icons/mess-manager.svg');
+    $brandName = 'Smart Management';
+    $brandLogo = $siteBrand->brand_logo_src ?: asset('icons/smart-management.svg');
 @endphp
 <!DOCTYPE html>
 <html lang="bn">
