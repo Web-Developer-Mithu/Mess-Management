@@ -15,6 +15,7 @@ class User extends Authenticatable
     const ROLE_MESS_ADMIN = 'mess_admin';
     const ROLE_MEMBER = 'member';
     const ROLE_WRITER = 'writer';
+    const ROLE_BKASH_AGENT = 'bkash_agent';
 
     protected $fillable = [
         'name',
@@ -50,9 +51,19 @@ class User extends Authenticatable
         return $this->role === self::ROLE_WRITER;
     }
 
+    public function isBkashAgent(): bool
+    {
+        return $this->role === self::ROLE_BKASH_AGENT;
+    }
+
     public function writerProfile()
     {
         return $this->hasOne(WriterProfile::class);
+    }
+
+    public function bkashReports()
+    {
+        return $this->hasMany(BkashDailyReport::class, 'agent_id');
     }
 
     public function isSuperAdmin(): bool

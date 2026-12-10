@@ -66,6 +66,7 @@ class Kernel extends HttpKernel
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'superadmin' => \App\Http\Middleware\SuperAdminMiddleware::class,
         'writer' => \App\Http\Middleware\WriterMiddleware::class,
+        'bkash.agent' => \App\Http\Middleware\BkashAgentMiddleware::class,
         'mess.active' => \App\Http\Middleware\EnsureMessIsActive::class,
     ];
 }

@@ -132,6 +132,13 @@ Route::middleware(['auth', 'writer'])->group(function () {
     Route::delete('/writer/posts/{post}', [\App\Http\Controllers\WriterPortalController::class, 'destroyPost'])->name('writer.posts.destroy');
 });
 
+Route::middleware(['auth', 'bkash.agent'])->group(function () {
+    Route::get('/bkash-agent', [\App\Http\Controllers\BkashAgentController::class, 'dashboard'])->name('bkash-agent.dashboard');
+    Route::post('/bkash-agent/reports', [\App\Http\Controllers\BkashAgentController::class, 'storeReport'])->name('bkash-agent.reports.store');
+    Route::put('/bkash-agent/password', [\App\Http\Controllers\BkashAgentController::class, 'updateOwnPassword'])->name('bkash-agent.password.update');
+    Route::post('/bkash-agent/leave-impersonation', [\App\Http\Controllers\BkashAgentController::class, 'leaveImpersonation'])->name('bkash-agent.impersonate.leave');
+});
+
 Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::get('/superadmin', [\App\Http\Controllers\SuperAdminController::class, 'index'])->name('superadmin.dashboard');
     Route::get('/superadmin/site-settings', [\App\Http\Controllers\SuperAdminController::class, 'siteSettings'])->name('superadmin.site.settings');
@@ -181,4 +188,10 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::put('/superadmin/writer-access/{user}', [\App\Http\Controllers\WriterPortalController::class, 'updateWriter'])->name('superadmin.writer-access.update');
     Route::post('/superadmin/writer-access/{user}/login', [\App\Http\Controllers\WriterPortalController::class, 'impersonateWriter'])->name('superadmin.writer-access.login');
     Route::put('/superadmin/writer-access/{user}/password', [\App\Http\Controllers\WriterPortalController::class, 'resetWriterPassword'])->name('superadmin.writer-access.password');
+
+    // bKash Agent Access
+    Route::get('/superadmin/bkash-agents', [\App\Http\Controllers\BkashAgentController::class, 'agentAccess'])->name('superadmin.bkash-agents.index');
+    Route::post('/superadmin/bkash-agents', [\App\Http\Controllers\BkashAgentController::class, 'storeAgent'])->name('superadmin.bkash-agents.store');
+    Route::put('/superadmin/bkash-agents/{user}', [\App\Http\Controllers\BkashAgentController::class, 'updateAgent'])->name('superadmin.bkash-agents.update');
+    Route::post('/superadmin/bkash-agents/{user}/login', [\App\Http\Controllers\BkashAgentController::class, 'impersonateAgent'])->name('superadmin.bkash-agents.login');
 });

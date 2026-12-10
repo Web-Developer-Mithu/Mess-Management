@@ -102,6 +102,12 @@
                         <span>Writer Access</span>
                     </a>
 
+                    <a href="{{ route('superadmin.bkash-agents.index') }}"
+                        class="group flex items-center gap-3 rounded-xl px-4 py-3.5 font-semibold text-pink-300 transition-all hover:bg-white/5 hover:text-pink-200">
+                        <span>💳</span>
+                        <span>বিকাশ এজেন্ট হিসাব</span>
+                    </a>
+
                     <a href="{{ route('superadmin.site.settings') }}"
                         class="group flex items-center gap-3 rounded-xl px-4 py-3.5 font-semibold text-slate-300 transition-all hover:bg-white/5 hover:text-white">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -74,6 +74,10 @@ class LoginController extends Controller
                 return redirect()->route('writer.dashboard')->with('success', 'Writer Portal-এ স্বাগতম!');
             }
 
+            if ($user && $user->isBkashAgent()) {
+                return redirect()->route('bkash-agent.dashboard')->with('success', 'বিকাশ এজেন্ট পোর্টালে স্বাগতম!');
+            }
+
             if ($user?->mess && $user->mess->status !== 'active') {
                 Auth::logout();
                 $request->session()->invalidate();
