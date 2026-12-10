@@ -16,12 +16,14 @@ class BkashAgentOpening extends Model
         'opening_date',
         'opening_receivable',
         'opening_payable',
+        'is_unlocked',
     ];
 
     protected $casts = [
         'opening_date' => 'date',
         'opening_receivable' => 'decimal:2',
         'opening_payable' => 'decimal:2',
+        'is_unlocked' => 'boolean',
     ];
 
     public function agent(): BelongsTo

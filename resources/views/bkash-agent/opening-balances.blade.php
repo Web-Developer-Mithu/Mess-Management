@@ -38,8 +38,16 @@
         @endphp
 
         @if(!$openingCanEdit)
-            <div class="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                লেনদেন শুরু হয়েছে, তাই ওপেনিং ব্যালেন্স লক করা আছে। বর্তমান ব্যালেন্স পরিবর্তন করতে লেনদেন ভাউচার ব্যবহার করুন।
+            <div class="mb-5 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+                <span>লেনদেন শুরু হয়েছে, তাই ওপেনিং ব্যালেন্স লক করা আছে। আনলক করলে একবার পরিবর্তন করে সংরক্ষণ করতে পারবেন।</span>
+                <form method="POST" action="{{ route('bkash-agent.opening-balances.unlock') }}" class="shrink-0">
+                    @csrf
+                    <button class="w-full rounded-lg bg-amber-700 px-4 py-2 font-bold text-white hover:bg-amber-800 sm:w-auto">🔓 আনলক করুন</button>
+                </form>
+            </div>
+        @elseif($opening?->is_unlocked)
+            <div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                ওপেনিং ব্যালেন্স একবারের জন্য আনলক আছে। সংরক্ষণ করলে আবার লক হবে।
             </div>
         @endif
 

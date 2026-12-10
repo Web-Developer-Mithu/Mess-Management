@@ -29,11 +29,14 @@ class BkashAgentPortalTest extends TestCase
         $account = BkashAgentAccount::where('agent_id', $agent->id)->firstOrFail();
         $this->assertSame('agent', $account->account_type);
 
-        $personalAccount = $agent->bkashAccounts()->create([
+        $this->post(route('bkash-agent.accounts.store'), [
             'account_name' => 'Personal Wallet',
-            'account_number' => '01700000003',
+            'account_number' => '01700000001',
             'account_type' => 'personal',
-        ]);
+        ])->assertRedirect();
+        $personalAccount = $agent->bkashAccounts()
+            ->where('account_name', 'Personal Wallet')
+            ->firstOrFail();
 
         $this->get(route('bkash-agent.opening-balances'))->assertOk();
         $handCash = $agent->bkashAccounts()->where('is_hand_cash', true)->firstOrFail();
@@ -113,6 +116,72 @@ class BkashAgentPortalTest extends TestCase
             ->assertOk()
             ->assertSeeText('মোট লাভ')
             ->assertSee('1,000.00');
+    }
+
+    public function test_opening_balances_can_be_unlocked_for_one_edit_after_vouchers_start(): void
+    {
+        $agent = $this->createAgent('opening-unlock-agent@example.com');
+        $date = now()->toDateString();
+
+        $this->actingAs($agent)->get(route('bkash-agent.opening-balances'))->assertOk();
+        $cash = $agent->bkashAccounts()->where('is_hand_cash', true)->firstOrFail();
+        $this->put(route('bkash-agent.opening-balances.update'), [
+            'opening_date' => $date,
+            'balances' => [$cash->id => '1000.00'],
+        ])->assertRedirect();
+
+        $this->post(route('bkash-agent.vouchers.store'), [
+            'entry_date' => $date,
+            'transaction_type' => 'increase',
+            'head_id' => $cash->id,
+            'amount' => '100.00',
+        ])->assertRedirect();
+
+        $this->get(route('bkash-agent.opening-balances'))
+            ->assertOk()
+            ->assertSeeText('আনলক করুন');
+        $this->from(route('bkash-agent.opening-balances'))
+            ->put(route('bkash-agent.opening-balances.update'), [
+                'opening_date' => $date,
+                'balances' => [$cash->id => '2000.00'],
+            ])
+            ->assertSessionHasErrors('opening');
+
+        $this->post(route('bkash-agent.opening-balances.unlock'))
+            ->assertRedirect(route('bkash-agent.opening-balances'))
+            ->assertSessionHas('success');
+        $this->assertTrue($agent->bkashOpening()->firstOrFail()->is_unlocked);
+        $this->get(route('bkash-agent.opening-balances'))
+            ->assertOk()
+            ->assertSeeText('সংরক্ষণ করলে আবার লক হবে');
+
+        $this->put(route('bkash-agent.opening-balances.update'), [
+            'opening_date' => $date,
+            'balances' => [$cash->id => '2000.00'],
+        ])->assertRedirect(route('bkash-agent.opening-balances'));
+        $opening = $agent->bkashOpening()->firstOrFail();
+        $this->assertFalse($opening->is_unlocked);
+        $this->assertDatabaseHas('bkash_agent_opening_balances', [
+            'opening_id' => $opening->id,
+            'account_id' => $cash->id,
+            'amount' => '2000.00',
+        ]);
+        $this->assertDatabaseHas('bkash_agent_vouchers', [
+            'agent_id' => $agent->id,
+            'amount' => '100.00',
+        ]);
+
+        $this->from(route('bkash-agent.opening-balances'))
+            ->put(route('bkash-agent.opening-balances.update'), [
+                'opening_date' => $date,
+                'balances' => [$cash->id => '3000.00'],
+            ])
+            ->assertSessionHasErrors('opening');
+        $this->assertDatabaseHas('bkash_agent_opening_balances', [
+            'opening_id' => $opening->id,
+            'account_id' => $cash->id,
+            'amount' => '2000.00',
+        ]);
     }
 
     public function test_party_ledger_tracks_dated_receivables_payables_and_settlements(): void

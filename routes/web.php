@@ -136,6 +136,7 @@ Route::middleware(['auth', 'bkash.agent'])->group(function () {
     Route::delete('/bkash-agent/legacy-reports/{report}', [\App\Http\Controllers\BkashAgentController::class, 'destroyLegacyReport'])->name('bkash-agent.legacy-reports.destroy');
     Route::get('/bkash-agent/transactions', [\App\Http\Controllers\BkashAgentController::class, 'transactions'])->name('bkash-agent.transactions');
     Route::get('/bkash-agent/opening-balances', [\App\Http\Controllers\BkashAgentController::class, 'openingBalances'])->name('bkash-agent.opening-balances');
+    Route::post('/bkash-agent/opening-balances/unlock', [\App\Http\Controllers\BkashAgentController::class, 'unlockOpeningBalances'])->name('bkash-agent.opening-balances.unlock');
     Route::put('/bkash-agent/opening-balances', [\App\Http\Controllers\BkashAgentController::class, 'updateOpeningBalances'])->name('bkash-agent.opening-balances.update');
     Route::get('/bkash-agent/settings', [\App\Http\Controllers\BkashAgentController::class, 'settings'])->name('bkash-agent.settings');
     Route::put('/bkash-agent/settings', [\App\Http\Controllers\BkashAgentController::class, 'updateSettings'])->name('bkash-agent.settings.update');

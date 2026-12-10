@@ -179,7 +179,7 @@ class BkashAgentController extends Controller
                     ?? ($opening ? '0.00' : number_format(($existingBalance->payable ?? 0) / 100, 2, '.', '')),
             ]];
         });
-        $openingCanEdit = ! $user->bkashVouchers()->exists();
+        $openingCanEdit = ! $user->bkashVouchers()->exists() || (bool) $opening?->is_unlocked;
         $openingReceivable = $opening
             ? BkashDailyReport::toMinorUnits($opening->opening_receivable)
             : $partyBalances->sum('receivable');
@@ -247,6 +247,33 @@ class BkashAgentController extends Controller
         ));
     }
 
+    public function unlockOpeningBalances(): RedirectResponse
+    {
+        $user = auth()->user();
+
+        DB::transaction(function () use ($user) {
+            $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            if (! $lockedUser->bkashVouchers()->exists()) {
+                throw ValidationException::withMessages([
+                    'opening' => 'লেনদেন শুরু হয়নি, ওপেনিং ব্যালেন্স আগে থেকেই সম্পাদনযোগ্য।',
+                ]);
+            }
+
+            $opening = $lockedUser->bkashOpening()->lockForUpdate()->first();
+            if (! $opening) {
+                throw ValidationException::withMessages([
+                    'opening' => 'ওপেনিং ব্যালেন্স পাওয়া যায়নি।',
+                ]);
+            }
+
+            $opening->is_unlocked = true;
+            $opening->save();
+        });
+
+        return redirect()->route('bkash-agent.opening-balances')
+            ->with('success', 'ওপেনিং ব্যালেন্স একবারের জন্য আনলক হয়েছে। সংরক্ষণ করলে আবার লক হবে।');
+    }
+
     public function updateOpeningBalances(Request $request): RedirectResponse
     {
         $user = auth()->user();
@@ -264,7 +291,8 @@ class BkashAgentController extends Controller
 
         DB::transaction(function () use ($user, $validated) {
             $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
-            if ($lockedUser->bkashVouchers()->exists()) {
+            $openingRecord = $lockedUser->bkashOpening()->lockForUpdate()->first();
+            if ($lockedUser->bkashVouchers()->exists() && ! $openingRecord?->is_unlocked) {
                 throw ValidationException::withMessages([
                     'opening' => 'লেনদেন শুরু হওয়ার পর ওপেনিং ব্যালেন্স পরিবর্তন করা যাবে না।',
                 ]);
@@ -300,12 +328,12 @@ class BkashAgentController extends Controller
                 $receivable += BkashDailyReport::toMinorUnits($partyAmounts[$party->id]['receivable']);
                 $payable += BkashDailyReport::toMinorUnits($partyAmounts[$party->id]['payable']);
             }
-            $openingRecord = $lockedUser->bkashOpening()->lockForUpdate()->first()
-                ?? new BkashAgentOpening(['agent_id' => $user->id]);
+            $openingRecord ??= new BkashAgentOpening(['agent_id' => $user->id]);
             $openingRecord->fill([
                 'opening_date' => $validated['opening_date'],
                 'opening_receivable' => number_format($receivable / 100, 2, '.', ''),
                 'opening_payable' => number_format($payable / 100, 2, '.', ''),
+                'is_unlocked' => false,
             ]);
             $lockedUser->bkashOpening()->save($openingRecord);
             $openingRecord->balances()->delete();
@@ -387,8 +415,6 @@ class BkashAgentController extends Controller
                 'nullable',
                 'string',
                 'max:32',
-                Rule::unique('bkash_agent_accounts', 'account_number')
-                    ->where(fn ($query) => $query->where('agent_id', auth()->id())),
             ],
             'account_type' => ['required', Rule::in(['agent', 'personal', 'asset', 'liability'])],
         ]);
@@ -420,9 +446,6 @@ class BkashAgentController extends Controller
                 'nullable',
                 'string',
                 'max:32',
-                Rule::unique('bkash_agent_accounts', 'account_number')
-                    ->where(fn ($query) => $query->where('agent_id', auth()->id()))
-                    ->ignore($account->id),
             ],
             'account_type' => ['required', Rule::in(['agent', 'personal', 'asset', 'liability'])],
         ]);
