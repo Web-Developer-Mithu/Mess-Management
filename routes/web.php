@@ -134,6 +134,9 @@ Route::middleware(['auth', 'writer'])->group(function () {
 
 Route::middleware(['auth', 'bkash.agent'])->group(function () {
     Route::get('/bkash-agent', [\App\Http\Controllers\BkashAgentController::class, 'dashboard'])->name('bkash-agent.dashboard');
+    Route::post('/bkash-agent/accounts', [\App\Http\Controllers\BkashAgentController::class, 'storeAccount'])->name('bkash-agent.accounts.store');
+    Route::put('/bkash-agent/accounts/{account}', [\App\Http\Controllers\BkashAgentController::class, 'updateAccount'])->name('bkash-agent.accounts.update');
+    Route::delete('/bkash-agent/accounts/{account}', [\App\Http\Controllers\BkashAgentController::class, 'destroyAccount'])->name('bkash-agent.accounts.destroy');
     Route::post('/bkash-agent/reports', [\App\Http\Controllers\BkashAgentController::class, 'storeReport'])->name('bkash-agent.reports.store');
     Route::put('/bkash-agent/password', [\App\Http\Controllers\BkashAgentController::class, 'updateOwnPassword'])->name('bkash-agent.password.update');
     Route::post('/bkash-agent/leave-impersonation', [\App\Http\Controllers\BkashAgentController::class, 'leaveImpersonation'])->name('bkash-agent.impersonate.leave');

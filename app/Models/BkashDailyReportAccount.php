@@ -11,7 +11,10 @@ class BkashDailyReportAccount extends Model
 
     protected $fillable = [
         'daily_report_id',
+        'agent_account_id',
         'account_name',
+        'account_number',
+        'account_type',
         'amount',
     ];
 
@@ -22,5 +25,10 @@ class BkashDailyReportAccount extends Model
     public function report()
     {
         return $this->belongsTo(BkashDailyReport::class, 'daily_report_id');
+    }
+
+    public function agentAccount()
+    {
+        return $this->belongsTo(BkashAgentAccount::class, 'agent_account_id');
     }
 }

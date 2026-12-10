@@ -66,6 +66,11 @@ class User extends Authenticatable
         return $this->hasMany(BkashDailyReport::class, 'agent_id');
     }
 
+    public function bkashAccounts()
+    {
+        return $this->hasMany(BkashAgentAccount::class, 'agent_id');
+    }
+
     public function isSuperAdmin(): bool
     {
         return $this->role === self::ROLE_SUPER_ADMIN;
