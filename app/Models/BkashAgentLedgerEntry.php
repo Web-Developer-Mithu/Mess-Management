@@ -27,6 +27,7 @@ class BkashAgentLedgerEntry extends Model
 
     protected $fillable = [
         'party_id',
+        'voucher_id',
         'entry_date',
         'transaction_type',
         'amount',
@@ -41,6 +42,11 @@ class BkashAgentLedgerEntry extends Model
     public function party(): BelongsTo
     {
         return $this->belongsTo(BkashAgentParty::class, 'party_id');
+    }
+
+    public function voucher(): BelongsTo
+    {
+        return $this->belongsTo(BkashAgentVoucher::class, 'voucher_id');
     }
 
     public function outstandingEffectInMinorUnits(): int

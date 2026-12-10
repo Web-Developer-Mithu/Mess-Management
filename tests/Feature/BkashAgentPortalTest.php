@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\BkashAgentAccount;
 use App\Models\BkashAgentLedgerEntry;
-use App\Models\BkashAgentParty;
 use App\Models\BkashDailyReport;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -14,9 +13,10 @@ class BkashAgentPortalTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_agent_can_create_typed_accounts_and_view_daily_profit_report(): void
+    public function test_agent_can_open_accounts_and_view_voucher_based_profit(): void
     {
         $agent = $this->createAgent('report-agent@example.com');
+        $date = now()->toDateString();
 
         $this->actingAs($agent)
             ->post(route('bkash-agent.accounts.store'), [
@@ -35,6 +35,17 @@ class BkashAgentPortalTest extends TestCase
             'account_type' => 'personal',
         ]);
 
+        $this->get(route('bkash-agent.opening-balances'))->assertOk();
+        $handCash = $agent->bkashAccounts()->where('is_hand_cash', true)->firstOrFail();
+        $this->put(route('bkash-agent.opening-balances.update'), [
+            'opening_date' => $date,
+            'balances' => [
+                $handCash->id => '10000.00',
+                $account->id => '0.00',
+                $personalAccount->id => '0.00',
+            ],
+        ])->assertRedirect(route('bkash-agent.opening-balances'));
+
         $this->post(route('bkash-agent.parties.store'), [
             'name' => 'Customer One',
             'phone' => '01711111111',
@@ -46,61 +57,39 @@ class BkashAgentPortalTest extends TestCase
         $customer = $agent->bkashParties()->where('name', 'Customer One')->firstOrFail();
         $supplier = $agent->bkashParties()->where('name', 'Supplier Two')->firstOrFail();
 
-        $this->post(route('bkash-agent.ledger.store'), [
-            'party_id' => $customer->id,
-            'entry_date' => '2026-12-09',
+        $this->post(route('bkash-agent.vouchers.store'), [
+            'entry_date' => $date,
+            'transaction_type' => 'increase',
+            'head_id' => $account->id,
+            'amount' => '1000.00',
+            'description' => 'Wallet funding profit',
+        ])->assertRedirect(route('bkash-agent.dashboard', ['date' => $date]));
+
+        $this->post(route('bkash-agent.vouchers.store'), [
+            'entry_date' => $date,
             'transaction_type' => 'receivable_increase',
+            'head_id' => $handCash->id,
+            'party_id' => $customer->id,
             'amount' => '100.00',
             'description' => 'Customer due',
         ])->assertRedirect();
 
-        $this->post(route('bkash-agent.ledger.store'), [
-            'party_id' => $supplier->id,
-            'entry_date' => '2026-12-10',
+        $this->post(route('bkash-agent.vouchers.store'), [
+            'entry_date' => $date,
             'transaction_type' => 'payable_increase',
+            'head_id' => $handCash->id,
+            'party_id' => $supplier->id,
             'amount' => '50.00',
             'description' => 'Supplier payable',
         ])->assertRedirect();
 
-        $this->post(route('bkash-agent.reports.store'), [
-            'report_date' => '2026-12-09',
-            'hand_cash' => '100.00',
-            'hand_cash_capital_added' => '0',
-            'hand_cash_capital_withdrawn' => '0',
-            'account_capital_added' => [
-                $account->id => '1000.00',
-                $personalAccount->id => '0.00',
-            ],
-            'account_capital_withdrawn' => [
-                $account->id => '0',
-                $personalAccount->id => '0',
-            ],
-            'account_balances' => [
-                $account->id => '1200.00',
-                $personalAccount->id => '0.00',
-            ],
-        ])->assertRedirect(route('bkash-agent.dashboard', ['date' => '2026-12-09']));
+        $summary = app(\App\Services\BkashAgentLedgerCalculator::class)->summary($agent, $date);
+        $this->assertSame(1000000, $summary['openingCapital']);
+        $this->assertSame(1100000, $summary['netAssets']);
+        $this->assertSame(100000, $summary['profitToDate']);
+        $this->assertSame(100000, $summary['dailyProfit']);
 
-        $this->post(route('bkash-agent.reports.store'), [
-            'report_date' => '2026-12-10',
-            'hand_cash' => '90.00',
-            'hand_cash_capital_added' => '0',
-            'hand_cash_capital_withdrawn' => '10.00',
-            'account_capital_added' => [
-                $account->id => '100.00',
-                $personalAccount->id => '500.00',
-            ],
-            'account_capital_withdrawn' => [
-                $account->id => '20.00',
-                $personalAccount->id => '0',
-            ],
-            'account_balances' => [
-                $account->id => '1290.00',
-                $personalAccount->id => '550.00',
-            ],
-        ])->assertRedirect(route('bkash-agent.dashboard', ['date' => '2026-12-10']));
-
-        $this->get(route('bkash-agent.dashboard', ['date' => '2026-12-10']))
+        $this->get(route('bkash-agent.dashboard', ['date' => $date]))
             ->assertOk()
             ->assertSeeText('Main Agent')
             ->assertSeeText('01700000001')
@@ -109,10 +98,8 @@ class BkashAgentPortalTest extends TestCase
             ->assertSeeText('পারসোনাল')
             ->assertSeeText('Customer One')
             ->assertSeeText('Supplier Two')
-            ->assertSee('1,570.00')
-            ->assertSee('410.00')
-            ->assertSee('1,980.00')
-            ->assertSee('10.00');
+            ->assertSee('11,000.00')
+            ->assertSee('1,000.00');
 
         $superAdmin = User::create([
             'name' => 'Super Admin',
@@ -124,13 +111,14 @@ class BkashAgentPortalTest extends TestCase
         $this->actingAs($superAdmin)
             ->get(route('superadmin.bkash-agents.index'))
             ->assertOk()
-            ->assertSeeText('দিনের লাভ/ক্ষতি')
-            ->assertSee('10.00');
+            ->assertSeeText('মোট লাভ')
+            ->assertSee('1,000.00');
     }
 
     public function test_party_ledger_tracks_dated_receivables_payables_and_settlements(): void
     {
         $agent = $this->createAgent('ledger-agent@example.com');
+        $date = now()->toDateString();
 
         $this->actingAs($agent)
             ->post(route('bkash-agent.parties.store'), [
@@ -140,62 +128,160 @@ class BkashAgentPortalTest extends TestCase
             ->assertRedirect();
 
         $party = $agent->bkashParties()->where('name', 'Shared Party')->firstOrFail();
-        foreach ([
-            ['2026-12-08', 'receivable_increase', '100.00'],
-            ['2026-12-09', 'receivable_decrease', '40.00'],
-            ['2026-12-09', 'payable_increase', '25.00'],
-            ['2026-12-10', 'payable_decrease', '5.00'],
-        ] as [$date, $type, $amount]) {
-            $this->post(route('bkash-agent.ledger.store'), [
-                'party_id' => $party->id,
-                'entry_date' => $date,
-                'transaction_type' => $type,
-                'amount' => $amount,
-            ])->assertRedirect(route('bkash-agent.dashboard', ['date' => $date]));
-        }
+        $this->get(route('bkash-agent.opening-balances'))->assertOk();
+        $handCash = $agent->bkashAccounts()->where('is_hand_cash', true)->firstOrFail();
+        $this->put(route('bkash-agent.opening-balances.update'), [
+            'opening_date' => $date,
+            'balances' => [$handCash->id => '1000.00'],
+        ])->assertRedirect();
 
-        $this->from(route('bkash-agent.dashboard', ['date' => '2026-12-09']))
-            ->post(route('bkash-agent.ledger.store'), [
-                'party_id' => $party->id,
-                'entry_date' => '2026-12-09',
+        $this->post(route('bkash-agent.vouchers.store'), [
+            'entry_date' => $date,
+            'transaction_type' => 'receivable_increase',
+            'head_id' => $handCash->id,
+            'party_id' => $party->id,
+            'amount' => '100.00',
+        ])->assertRedirect();
+        $voucher = $party->ledgerEntries()->firstOrFail()->voucher;
+
+        $this->put(route('bkash-agent.vouchers.update', $voucher), [
+            'entry_date' => $date,
+            'transaction_type' => 'receivable_increase',
+            'head_id' => $handCash->id,
+            'party_id' => $party->id,
+            'amount' => '120.00',
+        ])->assertRedirect();
+        $this->assertSame('120.00', $party->ledgerEntries()->firstOrFail()->amount);
+
+        $this->from(route('bkash-agent.transactions', ['date' => $date]))
+            ->post(route('bkash-agent.vouchers.store'), [
+                'entry_date' => $date,
                 'transaction_type' => 'receivable_decrease',
+                'head_id' => $handCash->id,
+                'party_id' => $party->id,
+                'amount' => '121.00',
+            ])
+            ->assertSessionHasErrors('amount');
+
+        $this->get(route('bkash-agent.dashboard', ['date' => $date]))
+            ->assertOk()
+            ->assertSeeText('Shared Party')
+            ->assertSee('120.00');
+
+        $this->delete(route('bkash-agent.vouchers.destroy', $voucher))
+            ->assertRedirect();
+        $this->assertDatabaseMissing('bkash_agent_ledger_entries', ['voucher_id' => $voucher->id]);
+
+        $this->post(route('bkash-agent.vouchers.store'), [
+            'entry_date' => $date,
+            'transaction_type' => 'receivable_increase',
+            'party_id' => $party->id,
+            'amount' => '100.00',
+        ])->assertRedirect();
+
+        $this->post(route('bkash-agent.vouchers.store'), [
+            'entry_date' => $date,
+            'transaction_type' => 'receivable_decrease',
+            'head_id' => $handCash->id,
+            'party_id' => $party->id,
+            'amount' => '40.00',
+        ])->assertRedirect();
+
+        $this->post(route('bkash-agent.vouchers.store'), [
+            'entry_date' => $date,
+            'transaction_type' => 'payable_increase',
+            'party_id' => $party->id,
+            'amount' => '25.00',
+        ])->assertRedirect();
+
+        $this->post(route('bkash-agent.vouchers.store'), [
+            'entry_date' => $date,
+            'transaction_type' => 'payable_decrease',
+            'head_id' => $handCash->id,
+            'party_id' => $party->id,
+            'amount' => '5.00',
+        ])->assertRedirect();
+
+        $this->from(route('bkash-agent.transactions', ['date' => $date]))
+            ->post(route('bkash-agent.vouchers.store'), [
+                'entry_date' => $date,
+                'transaction_type' => 'receivable_decrease',
+                'head_id' => $handCash->id,
+                'party_id' => $party->id,
                 'amount' => '61.00',
             ])
             ->assertSessionHasErrors('amount');
 
-        $this->get(route('bkash-agent.dashboard', ['date' => '2026-12-09']))
+        $this->get(route('bkash-agent.transactions', ['date' => $date]))
             ->assertOk()
             ->assertSeeText('Shared Party')
-            ->assertSeeText('পাওনা আদায়')
-            ->assertSee('60.00')
-            ->assertSee('25.00');
-
-        $this->get(route('bkash-agent.dashboard', ['date' => '2026-12-10']))
-            ->assertOk()
             ->assertSee('60.00')
             ->assertSee('20.00');
 
         $receivableIncrease = $party->ledgerEntries()
             ->where('transaction_type', BkashAgentLedgerEntry::TYPE_RECEIVABLE_INCREASE)
             ->firstOrFail();
-        $this->from(route('bkash-agent.dashboard', ['date' => '2026-12-10']))
+        $this->from(route('bkash-agent.transactions', ['date' => $date]))
             ->delete(route('bkash-agent.ledger.destroy', $receivableIncrease))
             ->assertSessionHasErrors('ledger');
         $this->assertDatabaseHas('bkash_agent_ledger_entries', ['id' => $receivableIncrease->id]);
 
         $otherAgent = $this->createAgent('other-ledger-agent@example.com');
         $this->actingAs($otherAgent)
-            ->from(route('bkash-agent.dashboard'))
-            ->post(route('bkash-agent.ledger.store'), [
-                'party_id' => $party->id,
-                'entry_date' => '2026-12-10',
+            ->get(route('bkash-agent.opening-balances'))->assertOk();
+        $this->from(route('bkash-agent.transactions'))
+            ->post(route('bkash-agent.vouchers.store'), [
+                'entry_date' => $date,
                 'transaction_type' => 'receivable_increase',
+                'party_id' => $party->id,
                 'amount' => '1.00',
             ])
             ->assertSessionHasErrors('party_id');
     }
 
-    public function test_agent_cannot_edit_or_report_another_agents_account(): void
+    public function test_hand_cash_below_zero_is_counted_as_liability_and_capital_flows_are_not_profit(): void
+    {
+        $agent = $this->createAgent('negative-cash-agent@example.com');
+        $date = now()->toDateString();
+        $liability = $agent->bkashAccounts()->create([
+            'account_name' => 'Supplier Loan',
+            'account_number' => 'HEAD-LOAN',
+            'account_type' => 'liability',
+        ]);
+
+        $this->actingAs($agent)->get(route('bkash-agent.opening-balances'))->assertOk();
+        $cash = $agent->bkashAccounts()->where('is_hand_cash', true)->firstOrFail();
+        $this->put(route('bkash-agent.opening-balances.update'), [
+            'opening_date' => $date,
+            'balances' => [
+                $cash->id => '10000.00',
+                $liability->id => '2000.00',
+            ],
+        ])->assertRedirect();
+
+        $this->post(route('bkash-agent.vouchers.store'), [
+            'entry_date' => $date,
+            'transaction_type' => 'decrease',
+            'head_id' => $cash->id,
+            'amount' => '12000.00',
+        ])->assertRedirect();
+        $summary = app(\App\Services\BkashAgentLedgerCalculator::class)->summary($agent, $date);
+        $this->assertSame(0, $summary['totalAssets']);
+        $this->assertSame(400000, $summary['totalLiabilities']);
+        $this->assertSame(-400000, $summary['netAssets']);
+        $this->assertSame(-1200000, $summary['profitToDate']);
+
+        $this->post(route('bkash-agent.vouchers.store'), [
+            'entry_date' => $date,
+            'transaction_type' => 'capital_addition',
+            'head_id' => $cash->id,
+            'amount' => '500.00',
+        ])->assertRedirect();
+        $summary = app(\App\Services\BkashAgentLedgerCalculator::class)->summary($agent, $date);
+        $this->assertSame(-1200000, $summary['profitToDate']);
+    }
+
+    public function test_agent_cannot_edit_or_use_another_agents_account(): void
     {
         $owner = $this->createAgent('account-owner@example.com');
         $otherAgent = $this->createAgent('other-agent@example.com');
@@ -213,18 +299,26 @@ class BkashAgentPortalTest extends TestCase
             ])
             ->assertNotFound();
 
-        $this->from(route('bkash-agent.dashboard'))
-            ->post(route('bkash-agent.reports.store'), [
-                'report_date' => '2026-12-10',
-                'hand_cash' => '0',
-                'hand_cash_capital_added' => '0',
-                'hand_cash_capital_withdrawn' => '0',
-                'account_balances' => [$account->id => '500'],
+        $this->actingAs($otherAgent)
+            ->get(route('bkash-agent.opening-balances'))
+            ->assertOk();
+        $cash = $otherAgent->bkashAccounts()->where('is_hand_cash', true)->firstOrFail();
+        $this->put(route('bkash-agent.opening-balances.update'), [
+            'opening_date' => now()->toDateString(),
+            'balances' => [$cash->id => '0'],
+        ])->assertRedirect();
+
+        $this->from(route('bkash-agent.transactions'))
+            ->post(route('bkash-agent.vouchers.store'), [
+                'entry_date' => now()->toDateString(),
+                'transaction_type' => 'increase',
+                'head_id' => $account->id,
+                'amount' => '500',
             ])
-            ->assertSessionHasErrors('account_balances');
+            ->assertSessionHasErrors('head_id');
     }
 
-    public function test_party_ledger_migration_preserves_existing_daily_due_balances(): void
+    public function test_legacy_daily_reports_remain_unchanged_with_the_voucher_schema(): void
     {
         $agent = $this->createAgent('legacy-ledger-agent@example.com');
         $firstReport = BkashDailyReport::create([
@@ -254,20 +348,16 @@ class BkashAgentPortalTest extends TestCase
             'amount' => '20.00',
         ]);
 
-        $migration = require database_path('migrations/2026_12_10_151000_create_bkash_agent_party_ledger.php');
-        $migration->down();
-        $migration->up();
-
-        $firstDayBalances = BkashAgentParty::balancesForAgentAsOf($agent->id, '2026-12-08')
-            ->keyBy(fn ($balance) => $balance->party->name);
-        $balances = BkashAgentParty::balancesForAgentAsOf($agent->id, '2026-12-09')
-            ->keyBy(fn ($balance) => $balance->party->name);
-
-        $this->assertSame(10000, $firstDayBalances['Legacy Customer']->receivable);
-        $this->assertSame(8000, $balances['Legacy Customer']->receivable);
-        $this->assertSame(2000, $balances['Legacy Supplier']->payable);
-        $this->assertSame(10000, $firstReport->netAssetsInMinorUnits());
-        $this->assertSame(6000, $secondReport->netAssetsInMinorUnits());
+        $this->assertDatabaseHas('bkash_daily_report_dues', [
+            'daily_report_id' => $firstReport->id,
+            'party_name' => 'Legacy Customer',
+            'amount' => '100.00',
+        ]);
+        $this->assertDatabaseHas('bkash_daily_report_dues', [
+            'daily_report_id' => $secondReport->id,
+            'party_name' => 'Legacy Customer',
+            'amount' => '80.00',
+        ]);
     }
 
     public function test_agent_can_update_organization_profile_without_changing_another_agents_settings(): void
@@ -294,19 +384,15 @@ class BkashAgentPortalTest extends TestCase
             'address' => 'Dhaka',
         ]);
 
-        $this->post(route('bkash-agent.reports.store'), [
-            'report_date' => now()->toDateString(),
-            'hand_cash' => 1000,
-            'hand_cash_capital_added' => 1000,
-            'hand_cash_capital_withdrawn' => 0,
-        ])->assertRedirect();
-
         $this->get(route('bkash-agent.dashboard'))
             ->assertOk()
-            ->assertSeeText('Smart Agent House')
-            ->assertSeeText('01700000009')
-            ->assertSeeText('office@example.com')
-            ->assertSeeText('Dhaka');
+            ->assertSeeText('Smart Agent House');
+
+        $this->get(route('bkash-agent.settings'))
+            ->assertOk()
+            ->assertSee('value="01700000009"', false)
+            ->assertSee('value="office@example.com"', false)
+            ->assertSee('Dhaka');
 
         $otherAgent = $this->createAgent('separate-profile@example.com');
         $this->actingAs($otherAgent)

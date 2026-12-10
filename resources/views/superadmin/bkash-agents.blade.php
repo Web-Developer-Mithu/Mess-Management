@@ -50,6 +50,7 @@
         <section class="space-y-4">
             @forelse($agents as $agent)
                 @php($latest = $agent->bkashReports->first())
+                @php($ledgerSummary = $agentLedgerSummaries[$agent->id])
                 <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                     <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                         <div>
@@ -58,27 +59,24 @@
                                 <span class="rounded-full bg-pink-50 px-2.5 py-0.5 text-[11px] font-bold text-pink-700">bKash Agent</span>
                             </div>
                             <p class="mt-0.5 text-xs text-slate-500">{{ $agent->email }}</p>
-                            @if($latest)
+                            @if($ledgerSummary['opening'])
                                 <div class="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3 xl:grid-cols-6">
-                                    <div class="rounded-lg bg-slate-50 p-2"><span class="block text-slate-500">সর্বশেষ তারিখ</span><b>{{ $latest->report_date->format('d M Y') }}</b></div>
-                                    <div class="rounded-lg bg-blue-50 p-2"><span class="block text-blue-600">মূলধন যোগ</span><b>৳{{ number_format((float)$latest->capital_deposit,2) }}</b></div>
-                                    <div class="rounded-lg bg-orange-50 p-2"><span class="block text-orange-700">মূলধন উত্তোলন</span><b>৳{{ number_format((float)$latest->capital_withdrawal,2) }}</b></div>
-                                    <div class="rounded-lg bg-amber-50 p-2"><span class="block text-amber-700">হ্যান্ড ক্যাশ</span><b>৳{{ number_format((float)$latest->hand_cash,2) }}</b></div>
-                                    <div class="rounded-lg bg-slate-100 p-2"><span class="block text-slate-600">নিট সম্পদ</span><b>৳{{ number_format($latest->netAssetsInMinorUnits() / 100,2) }}</b></div>
-                                    <div class="{{ $latestProfits[$agent->id] >= 0 ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800' }} rounded-lg p-2"><span class="block">দিনের লাভ/ক্ষতি</span><b>৳{{ number_format($latestProfits[$agent->id],2) }}</b></div>
+                                    <div class="rounded-lg bg-slate-50 p-2"><span class="block text-slate-500">ওপেনিং তারিখ</span><b>{{ $ledgerSummary['opening']->opening_date->format('d M Y') }}</b></div>
+                                    <div class="rounded-lg bg-blue-50 p-2"><span class="block text-blue-600">প্রাথমিক মূলধন</span><b>৳{{ number_format($ledgerSummary['openingCapital'] / 100, 2) }}</b></div>
+                                    <div class="rounded-lg bg-amber-50 p-2"><span class="block text-amber-700">মোট সম্পদ</span><b>৳{{ number_format($ledgerSummary['totalAssets'] / 100, 2) }}</b></div>
+                                    <div class="rounded-lg bg-rose-50 p-2"><span class="block text-rose-700">দায় / দেনা</span><b>৳{{ number_format(($ledgerSummary['totalLiabilities'] + $ledgerSummary['payable']) / 100, 2) }}</b></div>
+                                    <div class="rounded-lg bg-slate-100 p-2"><span class="block text-slate-600">বর্তমান মূলধন</span><b>৳{{ number_format($ledgerSummary['netAssets'] / 100, 2) }}</b></div>
+                                    <div class="{{ ($latestProfits[$agent->id] ?? 0) >= 0 ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800' }} rounded-lg p-2"><span class="block">মোট {{ ($latestProfits[$agent->id] ?? 0) >= 0 ? 'লাভ' : 'লস' }}</span><b>৳{{ number_format(abs($latestProfits[$agent->id] ?? 0), 2) }}</b></div>
                                 </div>
-                                @if($latest->accounts->isNotEmpty())
-                                    <div class="mt-2 flex flex-wrap gap-2">
-                                        @foreach($latest->accounts as $account)
-                                            <span class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs">
-                                                {{ $account->account_name }}
-                                                @if($account->account_number) · {{ $account->account_number }} @endif
-                                                @if($account->account_type) ({{ $account->account_type === 'agent' ? 'এজেন্ট' : 'পারসোনাল' }}) @endif:
-                                                <b>৳{{ number_format((float)$account->amount,2) }}</b>
-                                            </span>
-                                        @endforeach
-                                    </div>
-                                @endif
+                                <div class="mt-2 flex flex-wrap gap-2">
+                                    @foreach($ledgerSummary['headBalances'] as $balance)
+                                        <span class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs">
+                                            {{ $balance->account->account_name }}:
+                                            <b>৳{{ number_format($balance->amount / 100, 2) }}</b>
+                                            @if($balance->account->isLiability()) <span class="text-rose-700">(দায়)</span> @endif
+                                        </span>
+                                    @endforeach
+                                </div>
                                 @if(($agentPartyBalances[$agent->id] ?? collect())->isNotEmpty())
                                     <div class="mt-2 flex flex-wrap gap-2">
                                         @foreach($agentPartyBalances[$agent->id] as $balance)
@@ -90,8 +88,10 @@
                                         @endforeach
                                     </div>
                                 @endif
+                            @elseif($latest)
+                                <p class="mt-3 text-xs text-slate-400">পুরোনো রিপোর্ট আছে, কিন্তু নতুন ওপেনিং ব্যালেন্স এখনো দেওয়া হয়নি।</p>
                             @else
-                                <p class="mt-3 text-xs text-slate-400">এখনও কোনো দৈনিক হিসাব জমা দেনি।</p>
+                                <p class="mt-3 text-xs text-slate-400">এখনও ওপেনিং ব্যালেন্স দেওয়া হয়নি।</p>
                             @endif
                         </div>
                         <div class="flex flex-wrap gap-2">

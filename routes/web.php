@@ -1,23 +1,22 @@
 <?php
 
-use App\Http\Controllers\ExpenseController;
-use App\Http\Controllers\MealController;
-use App\Http\Controllers\MemberController;
-use App\Http\Controllers\MessDashboardController;
-use App\Http\Controllers\PaymentController;
-use App\Http\Controllers\ReportController;
-use App\Http\Controllers\PasswordController;
-use App\Http\Controllers\WeeklyMenuController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\BazarListController;
-use App\Http\Controllers\NoticeController;
-use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\DailyMealController;
-use App\Http\Controllers\MemberPortalController;
+use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\MealController;
 use App\Http\Controllers\MealDecisionController;
 use App\Http\Controllers\MealScheduleController;
-
+use App\Http\Controllers\MemberController;
+use App\Http\Controllers\MemberPortalController;
+use App\Http\Controllers\MessDashboardController;
+use App\Http\Controllers\NoticeController;
+use App\Http\Controllers\PasswordController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PwaController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\WeeklyMenuController;
 
 Route::get('/manifest.webmanifest', [PwaController::class, 'manifest'])->name('pwa.webmanifest');
 Route::get('/manifest.json', [PwaController::class, 'manifest'])->name('pwa.manifest');
@@ -112,7 +111,7 @@ Route::middleware(['auth', 'mess.active'])->group(function () {
 
     Route::get('/account/password/edit', [PasswordController::class, 'editOwn'])->name('account.password.edit');
     Route::put('/account/password', [PasswordController::class, 'updateOwn'])->name('account.password.update');
-    
+
 });
 
 Route::middleware('auth')->group(function () {
@@ -134,17 +133,21 @@ Route::middleware(['auth', 'writer'])->group(function () {
 
 Route::middleware(['auth', 'bkash.agent'])->group(function () {
     Route::get('/bkash-agent', [\App\Http\Controllers\BkashAgentController::class, 'dashboard'])->name('bkash-agent.dashboard');
+    Route::get('/bkash-agent/transactions', [\App\Http\Controllers\BkashAgentController::class, 'transactions'])->name('bkash-agent.transactions');
+    Route::get('/bkash-agent/opening-balances', [\App\Http\Controllers\BkashAgentController::class, 'openingBalances'])->name('bkash-agent.opening-balances');
+    Route::put('/bkash-agent/opening-balances', [\App\Http\Controllers\BkashAgentController::class, 'updateOpeningBalances'])->name('bkash-agent.opening-balances.update');
     Route::get('/bkash-agent/settings', [\App\Http\Controllers\BkashAgentController::class, 'settings'])->name('bkash-agent.settings');
     Route::put('/bkash-agent/settings', [\App\Http\Controllers\BkashAgentController::class, 'updateSettings'])->name('bkash-agent.settings.update');
     Route::post('/bkash-agent/parties', [\App\Http\Controllers\BkashAgentController::class, 'storeParty'])->name('bkash-agent.parties.store');
     Route::put('/bkash-agent/parties/{party}', [\App\Http\Controllers\BkashAgentController::class, 'updateParty'])->name('bkash-agent.parties.update');
     Route::delete('/bkash-agent/parties/{party}', [\App\Http\Controllers\BkashAgentController::class, 'destroyParty'])->name('bkash-agent.parties.destroy');
-    Route::post('/bkash-agent/ledger', [\App\Http\Controllers\BkashAgentController::class, 'storeLedgerEntry'])->name('bkash-agent.ledger.store');
     Route::delete('/bkash-agent/ledger/{entry}', [\App\Http\Controllers\BkashAgentController::class, 'destroyLedgerEntry'])->name('bkash-agent.ledger.destroy');
+    Route::post('/bkash-agent/vouchers', [\App\Http\Controllers\BkashAgentController::class, 'storeVoucher'])->name('bkash-agent.vouchers.store');
+    Route::put('/bkash-agent/vouchers/{voucher}', [\App\Http\Controllers\BkashAgentController::class, 'updateVoucher'])->name('bkash-agent.vouchers.update');
+    Route::delete('/bkash-agent/vouchers/{voucher}', [\App\Http\Controllers\BkashAgentController::class, 'destroyVoucher'])->name('bkash-agent.vouchers.destroy');
     Route::post('/bkash-agent/accounts', [\App\Http\Controllers\BkashAgentController::class, 'storeAccount'])->name('bkash-agent.accounts.store');
     Route::put('/bkash-agent/accounts/{account}', [\App\Http\Controllers\BkashAgentController::class, 'updateAccount'])->name('bkash-agent.accounts.update');
     Route::delete('/bkash-agent/accounts/{account}', [\App\Http\Controllers\BkashAgentController::class, 'destroyAccount'])->name('bkash-agent.accounts.destroy');
-    Route::post('/bkash-agent/reports', [\App\Http\Controllers\BkashAgentController::class, 'storeReport'])->name('bkash-agent.reports.store');
     Route::put('/bkash-agent/password', [\App\Http\Controllers\BkashAgentController::class, 'updateOwnPassword'])->name('bkash-agent.password.update');
     Route::post('/bkash-agent/leave-impersonation', [\App\Http\Controllers\BkashAgentController::class, 'leaveImpersonation'])->name('bkash-agent.impersonate.leave');
 });

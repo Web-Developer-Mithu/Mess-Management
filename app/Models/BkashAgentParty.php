@@ -29,6 +29,24 @@ class BkashAgentParty extends Model
         return $this->hasMany(BkashAgentLedgerEntry::class, 'party_id');
     }
 
+    public function hasNonNegativeLedgerBalances(): bool
+    {
+        $balances = ['receivable' => 0, 'payable' => 0];
+
+        foreach ($this->ledgerEntries()->orderBy('entry_date')->orderBy('id')->get() as $entry) {
+            $balanceType = str_starts_with($entry->transaction_type, 'receivable_')
+                ? 'receivable'
+                : 'payable';
+            $balances[$balanceType] += $entry->outstandingEffectInMinorUnits();
+
+            if ($balances[$balanceType] < 0) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public static function balancesForAgentAsOf(int $agentId, string $date): Collection
     {
         $parties = static::where('agent_id', $agentId)
