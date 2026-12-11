@@ -19,9 +19,11 @@ class OtherPartyTransactionController extends Controller
     {
         $validated = $request->validate([
             'category' => ['sometimes', Rule::in(['all', ...array_keys(OtherPartyAccount::CATEGORY_LABELS)])],
+            'categories' => ['sometimes', 'array'],
+            'categories.*' => ['string', Rule::in(['all', ...array_keys(OtherPartyAccount::CATEGORY_LABELS)])],
             'search' => ['sometimes', 'nullable', 'string', 'max:255'],
         ]);
-        $selectedCategory = $validated['category'] ?? OtherPartyAccount::CATEGORY_REGULAR;
+        $selectedCategories = $this->normalizeAccountCategories($validated);
         $search = trim($validated['search'] ?? '');
 
         $accountsQuery = OtherPartyAccount::query();
@@ -43,9 +45,9 @@ class OtherPartyTransactionController extends Controller
             $account->current_balance = $balance;
             $account->effective_category = $account->effectiveCategory($balance);
         });
-        $accounts = $selectedCategory === 'all'
+        $accounts = in_array('all', $selectedCategories, true)
             ? $allAccounts
-            : $allAccounts->where('effective_category', $selectedCategory)->values();
+            : $allAccounts->whereIn('effective_category', $selectedCategories)->values();
 
         $overallExpense = $accounts->sum('total_expense');
         $overallReceive = $accounts->sum('total_receive');
@@ -54,7 +56,7 @@ class OtherPartyTransactionController extends Controller
             'accounts',
             'overallExpense',
             'overallReceive',
-            'selectedCategory',
+            'selectedCategories',
             'search'
         ));
     }
@@ -158,13 +160,15 @@ class OtherPartyTransactionController extends Controller
     public function togglePin(Request $request, OtherPartyAccount $account): RedirectResponse
     {
         $validated = $request->validate([
-            'category' => ['required', Rule::in(['all', ...array_keys(OtherPartyAccount::CATEGORY_LABELS)])],
+            'category' => ['sometimes', Rule::in(['all', ...array_keys(OtherPartyAccount::CATEGORY_LABELS)])],
+            'categories' => ['sometimes', 'array'],
+            'categories.*' => ['string', Rule::in(['all', ...array_keys(OtherPartyAccount::CATEGORY_LABELS)])],
             'search' => ['nullable', 'string', 'max:255'],
         ]);
 
         $account->update(['is_pinned' => ! $account->is_pinned]);
 
-        $filters = ['category' => $validated['category']];
+        $filters = ['categories' => $this->normalizeAccountCategories($validated)];
         $search = trim($validated['search'] ?? '');
         if ($search !== '') {
             $filters['search'] = $search;
@@ -173,6 +177,19 @@ class OtherPartyTransactionController extends Controller
         return redirect()
             ->route('superadmin.other-transactions.index', $filters)
             ->with('success', $account->is_pinned ? 'Account pinned to the top.' : 'Account unpinned.');
+    }
+
+    private function normalizeAccountCategories(array $validated): array
+    {
+        $categories = array_key_exists('categories', $validated)
+            ? array_values(array_unique($validated['categories']))
+            : [$validated['category'] ?? OtherPartyAccount::CATEGORY_REGULAR];
+
+        if (in_array('all', $categories, true)) {
+            return ['all'];
+        }
+
+        return $categories ?: [OtherPartyAccount::CATEGORY_REGULAR];
     }
 
     public function storeTransaction(Request $request, OtherPartyAccount $account): RedirectResponse

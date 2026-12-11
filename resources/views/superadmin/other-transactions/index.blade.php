@@ -44,17 +44,29 @@
                         class="rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-700 transition">
                         Search
                     </button>
-                    <label for="account_category" class="text-xs font-semibold text-slate-600">Category</label>
-                    <select id="account_category" name="category" onchange="this.form.submit()"
-                        class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none">
-                        <option value="regular" @selected($selectedCategory === 'regular')>Regular</option>
-                        <option value="closed" @selected($selectedCategory === 'closed')>Closed</option>
-                        <option value="delayed" @selected($selectedCategory === 'delayed')>Delayed</option>
-                        <option value="uncertain" @selected($selectedCategory === 'uncertain')>Uncertain</option>
-                        <option value="all" @selected($selectedCategory === 'all')>All Categories</option>
-                    </select>
+                    <details class="relative">
+                        <summary class="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800">
+                            Categories ({{ in_array('all', $selectedCategories, true) ? 'All' : count($selectedCategories) }})
+                        </summary>
+                        <div class="absolute right-0 z-10 mt-2 w-48 rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
+                            <label class="flex items-center gap-2 py-1 text-sm text-slate-700">
+                                <input type="checkbox" name="categories[]" value="all"
+                                    @checked(in_array('all', $selectedCategories, true))
+                                    class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                All Categories
+                            </label>
+                            @foreach (\App\Models\OtherPartyAccount::CATEGORY_LABELS as $categoryValue => $categoryLabel)
+                                <label class="flex items-center gap-2 py-1 text-sm text-slate-700">
+                                    <input type="checkbox" name="categories[]" value="{{ $categoryValue }}"
+                                        @checked(in_array($categoryValue, $selectedCategories, true))
+                                        class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                    {{ $categoryLabel }}
+                                </label>
+                            @endforeach
+                        </div>
+                    </details>
                     @if ($search !== '')
-                        <a href="{{ route('superadmin.other-transactions.index', ['category' => $selectedCategory]) }}"
+                        <a href="{{ route('superadmin.other-transactions.index', ['categories' => $selectedCategories]) }}"
                             class="text-sm font-semibold text-slate-600 hover:text-slate-900">
                             Clear
                         </a>
@@ -116,7 +128,7 @@
                     <p class="text-slate-500 text-sm mb-4">
                         {{ $search !== '' ? 'No accounts matched your search.' : 'No accounts in this category.' }}
                     </p>
-                    <a href="{{ route('superadmin.other-transactions.index', ['category' => 'all']) }}"
+                    <a href="{{ route('superadmin.other-transactions.index', ['categories' => ['all'], 'search' => $search]) }}"
                         class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
                         View All Categories
                     </a>
@@ -181,7 +193,9 @@
                         <div class="mt-3 flex items-center gap-2">
                             <form method="POST" action="{{ route('superadmin.other-transactions.pin', $account) }}">
                                 @csrf
-                                <input type="hidden" name="category" value="{{ $selectedCategory }}">
+                                @foreach ($selectedCategories as $categoryValue)
+                                    <input type="hidden" name="categories[]" value="{{ $categoryValue }}">
+                                @endforeach
                                 <input type="hidden" name="search" value="{{ $search }}">
                                 <button type="submit"
                                     class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 transition">

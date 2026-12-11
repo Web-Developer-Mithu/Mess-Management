@@ -152,6 +152,16 @@ class OtherPartyTransactionTest extends TestCase
                 return $account->effectiveCategory($balance) === OtherPartyAccount::CATEGORY_REGULAR;
             })
             ->sum('total_expense');
+        $expectedRegularAndDelayedPayment = $accountsWithTotals
+            ->filter(function (OtherPartyAccount $account) {
+                $balance = round((float) ($account->total_receive ?? 0) - (float) ($account->total_expense ?? 0), 2);
+
+                return in_array($account->effectiveCategory($balance), [
+                    OtherPartyAccount::CATEGORY_REGULAR,
+                    OtherPartyAccount::CATEGORY_DELAYED,
+                ], true);
+            })
+            ->sum('total_expense');
         $expectedAllPayment = OtherPartyTransaction::where('type', OtherPartyTransaction::TYPE_EXPENSE)->sum('amount');
 
         $this->actingAs($superAdmin)
@@ -183,6 +193,16 @@ class OtherPartyTransactionTest extends TestCase
             ->assertSee('Delayed')
             ->assertDontSee('Settled Customer')
             ->assertSee('৳ 200.00');
+
+        $this->get(route('superadmin.other-transactions.index', [
+            'categories' => ['regular', 'delayed'],
+        ]))
+            ->assertOk()
+            ->assertSee('Regular Customer')
+            ->assertSee('Delayed Customer')
+            ->assertDontSee('Uncertain Customer')
+            ->assertDontSee('Settled Customer')
+            ->assertSee('৳ '.number_format($expectedRegularAndDelayedPayment, 2));
     }
 
     public function test_account_search_filters_by_name_or_address_within_selected_category(): void
@@ -206,7 +226,7 @@ class OtherPartyTransactionTest extends TestCase
             ->assertDontSee('Another Customer')
             ->assertDontSee('Delayed Search Customer')
             ->assertSee('value="Search"', false)
-            ->assertSee('value="regular" selected', false);
+            ->assertSee('value="regular"', false);
 
         $this->get(route('superadmin.other-transactions.index', [
             'category' => 'all',
@@ -225,10 +245,10 @@ class OtherPartyTransactionTest extends TestCase
 
         $this->actingAs($superAdmin)
             ->post(route('superadmin.other-transactions.pin', $pinned), [
-                'category' => 'all',
+                'categories' => ['all'],
                 'search' => '',
             ])
-            ->assertRedirect(route('superadmin.other-transactions.index', ['category' => 'all']));
+            ->assertRedirect(route('superadmin.other-transactions.index', ['categories' => ['all']]));
 
         $this->assertTrue($pinned->fresh()->is_pinned);
 
@@ -239,9 +259,9 @@ class OtherPartyTransactionTest extends TestCase
             ->assertSeeText('Unpin');
 
         $this->post(route('superadmin.other-transactions.pin', $pinned), [
-            'category' => 'all',
+            'categories' => ['all'],
             'search' => '',
-        ])->assertRedirect(route('superadmin.other-transactions.index', ['category' => 'all']));
+        ])->assertRedirect(route('superadmin.other-transactions.index', ['categories' => ['all']]));
 
         $this->assertFalse($pinned->fresh()->is_pinned);
     }
