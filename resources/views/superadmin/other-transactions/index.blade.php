@@ -35,7 +35,7 @@
                     class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition">
                     + Open New Account
                 </a>
-                <form id="account-filter-form" method="GET" action="{{ route('superadmin.other-transactions.index') }}" class="flex flex-wrap items-center justify-end gap-2">
+                <form id="account-filter-form" method="GET" action="{{ route('superadmin.other-transactions.index') }}" class="flex flex-wrap items-start justify-end gap-2">
                     <label for="account_search" class="sr-only">Search accounts</label>
                     <input id="account_search" type="search" name="search" value="{{ $search }}"
                         placeholder="Search name or address"
@@ -48,7 +48,7 @@
                         <summary class="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800">
                             <span id="category-filter-label">Categories ({{ in_array('all', $selectedCategories, true) ? 'All' : count($selectedCategories) }})</span>
                         </summary>
-                        <div class="absolute right-0 z-10 mt-2 w-48 rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
+                        <div class="mt-2 w-48 rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
                             <label class="flex items-center gap-2 py-1 text-sm text-slate-700">
                                 <input type="checkbox" name="categories[]" value="all"
                                     @checked(in_array('all', $selectedCategories, true))

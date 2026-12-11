@@ -25,7 +25,8 @@ class OtherPartyTransactionTest extends TestCase
 
         $this->actingAs($superAdmin)
             ->get(route('superadmin.other-transactions.index'))
-            ->assertOk();
+            ->assertOk()
+            ->assertDontSee('absolute right-0 z-10', false);
     }
 
     public function test_super_admin_can_create_and_update_organization_account_with_logo(): void
