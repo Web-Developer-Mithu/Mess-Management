@@ -35,7 +35,7 @@
                     class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition">
                     + Open New Account
                 </a>
-                <form method="GET" action="{{ route('superadmin.other-transactions.index') }}" class="flex flex-wrap items-center justify-end gap-2">
+                <form id="account-filter-form" method="GET" action="{{ route('superadmin.other-transactions.index') }}" class="flex flex-wrap items-center justify-end gap-2">
                     <label for="account_search" class="sr-only">Search accounts</label>
                     <input id="account_search" type="search" name="search" value="{{ $search }}"
                         placeholder="Search name or address"
@@ -46,7 +46,7 @@
                     </button>
                     <details class="relative">
                         <summary class="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800">
-                            Categories ({{ in_array('all', $selectedCategories, true) ? 'All' : count($selectedCategories) }})
+                            <span id="category-filter-label">Categories ({{ in_array('all', $selectedCategories, true) ? 'All' : count($selectedCategories) }})</span>
                         </summary>
                         <div class="absolute right-0 z-10 mt-2 w-48 rounded-lg border border-slate-200 bg-white p-3 shadow-lg">
                             <label class="flex items-center gap-2 py-1 text-sm text-slate-700">
@@ -65,12 +65,12 @@
                             @endforeach
                         </div>
                     </details>
-                    @if ($search !== '')
-                        <a href="{{ route('superadmin.other-transactions.index', ['categories' => $selectedCategories]) }}"
-                            class="text-sm font-semibold text-slate-600 hover:text-slate-900">
-                            Clear
-                        </a>
-                    @endif
+                    <a id="clear_account_search"
+                        href="{{ route('superadmin.other-transactions.index', ['categories' => $selectedCategories]) }}"
+                        class="text-sm font-semibold text-slate-600 hover:text-slate-900 {{ $search === '' ? 'hidden' : '' }}">
+                        Clear
+                    </a>
+                    <span id="account_search_status" role="status" aria-live="polite" class="text-xs text-slate-500"></span>
                 </form>
             </div>
         </div>
@@ -88,7 +88,7 @@
         @endphp
 
         <!-- Summary Cards -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+        <div id="account-summary" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
             <div class="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
                 <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Accounts</div>
                 <div class="mt-1.5 text-xl font-bold text-slate-900">{{ $accounts->count() }}</div>
@@ -116,9 +116,10 @@
         </div>
 
         <!-- Accounts List -->
+        <div id="accounts-list">
         @if ($accounts->isEmpty())
             <div class="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center shadow-sm">
-                @if ($selectedCategory === 'regular' && !\App\Models\OtherPartyAccount::exists())
+                @if ($selectedCategories === ['regular'] && !\App\Models\OtherPartyAccount::exists())
                     <p class="text-slate-500 text-sm mb-4">No organization or person accounts have been created yet.</p>
                     <a href="{{ route('superadmin.other-transactions.create') }}"
                         class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">
@@ -215,7 +216,112 @@
                 @endforeach
             </div>
         @endif
+        </div>
     </div>
+    <script>
+        (() => {
+            const form = document.getElementById('account-filter-form');
+            const searchInput = document.getElementById('account_search');
+            const status = document.getElementById('account_search_status');
+            const clearLink = document.getElementById('clear_account_search');
+            const categoryInputs = Array.from(form.querySelectorAll('input[name="categories[]"]'));
+            const categoryLabel = document.getElementById('category-filter-label');
+            let debounceTimer;
+            let activeRequest;
+
+            const updateCategoryLabel = () => {
+                const selected = categoryInputs.filter((input) => input.checked);
+                categoryLabel.textContent = selected.some((input) => input.value === 'all')
+                    ? 'Categories (All)'
+                    : `Categories (${selected.length})`;
+            };
+
+            const updateResults = async () => {
+                if (activeRequest) {
+                    activeRequest.abort();
+                }
+
+                activeRequest = new AbortController();
+                const request = activeRequest;
+                const url = new URL(form.action, window.location.origin);
+                url.search = new URLSearchParams(new FormData(form)).toString();
+                status.textContent = 'Updating...';
+                clearLink.classList.toggle('hidden', searchInput.value.trim() === '');
+
+                try {
+                    const response = await fetch(url, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        signal: request.signal,
+                    });
+                    if (!response.ok) {
+                        throw new Error(`Search request failed with status ${response.status}.`);
+                    }
+
+                    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                    if (activeRequest !== request) {
+                        return;
+                    }
+
+                    const summary = page.getElementById('account-summary');
+                    const accounts = page.getElementById('accounts-list');
+                    if (!summary || !accounts) {
+                        throw new Error('Search response did not contain account results.');
+                    }
+
+                    document.getElementById('account-summary').replaceWith(summary);
+                    document.getElementById('accounts-list').replaceWith(accounts);
+                    window.history.replaceState({}, '', `${url.pathname}${url.search}`);
+                    status.textContent = '';
+                } catch (error) {
+                    if (error.name === 'AbortError') {
+                        return;
+                    }
+
+                    console.error(error);
+                    status.textContent = 'Could not update results. Press Search to retry.';
+                }
+            };
+
+            const scheduleUpdate = () => {
+                window.clearTimeout(debounceTimer);
+                debounceTimer = window.setTimeout(updateResults, 300);
+            };
+
+            form.addEventListener('submit', (event) => {
+                event.preventDefault();
+                window.clearTimeout(debounceTimer);
+                updateResults();
+            });
+            searchInput.addEventListener('input', scheduleUpdate);
+            clearLink.addEventListener('click', (event) => {
+                event.preventDefault();
+                searchInput.value = '';
+                updateResults();
+            });
+            categoryInputs.forEach((input) => {
+                input.addEventListener('change', () => {
+                    const allCategories = categoryInputs.find((category) => category.value === 'all');
+                    if (input.checked && input.value === 'all') {
+                        categoryInputs.filter((category) => category !== input).forEach((category) => {
+                            category.checked = false;
+                        });
+                    } else if (input.checked && allCategories) {
+                        allCategories.checked = false;
+                    }
+
+                    if (!categoryInputs.some((category) => category.checked)) {
+                        const regular = categoryInputs.find((category) => category.value === 'regular');
+                        if (regular) {
+                            regular.checked = true;
+                        }
+                    }
+
+                    updateCategoryLabel();
+                    scheduleUpdate();
+                });
+            });
+        })();
+    </script>
 </body>
 
 </html>
