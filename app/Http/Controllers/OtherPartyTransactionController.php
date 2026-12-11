@@ -10,22 +10,41 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class OtherPartyTransactionController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $accounts = OtherPartyAccount::query()
+        $validated = $request->validate([
+            'category' => ['sometimes', Rule::in(['all', ...array_keys(OtherPartyAccount::CATEGORY_LABELS)])],
+        ]);
+        $selectedCategory = $validated['category'] ?? OtherPartyAccount::CATEGORY_REGULAR;
+
+        $allAccounts = OtherPartyAccount::query()
             ->withSum(['transactions as total_expense' => fn ($q) => $q->where('type', OtherPartyTransaction::TYPE_EXPENSE)], 'amount')
             ->withSum(['transactions as total_receive' => fn ($q) => $q->where('type', OtherPartyTransaction::TYPE_RECEIVE)], 'amount')
             ->latest()
             ->get();
+        $allAccounts->each(function (OtherPartyAccount $account) {
+            $balance = round((float) ($account->total_receive ?? 0) - (float) ($account->total_expense ?? 0), 2);
+            $account->current_balance = $balance;
+            $account->effective_category = $account->effectiveCategory($balance);
+        });
+        $accounts = $selectedCategory === 'all'
+            ? $allAccounts
+            : $allAccounts->where('effective_category', $selectedCategory)->values();
 
         $overallExpense = $accounts->sum('total_expense');
         $overallReceive = $accounts->sum('total_receive');
 
-        return view('superadmin.other-transactions.index', compact('accounts', 'overallExpense', 'overallReceive'));
+        return view('superadmin.other-transactions.index', compact(
+            'accounts',
+            'overallExpense',
+            'overallReceive',
+            'selectedCategory'
+        ));
     }
 
     public function create(): View
@@ -37,6 +56,7 @@ class OtherPartyTransactionController extends Controller
     {
         $validated = $request->validate([
             'type' => ['required', 'in:' . OtherPartyAccount::TYPE_ORGANIZATION . ',' . OtherPartyAccount::TYPE_PERSON],
+            'category' => ['sometimes', Rule::in(array_keys(OtherPartyAccount::EDITABLE_CATEGORIES))],
             'name' => ['required', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:1000'],
             'logo' => ['nullable', 'image', 'max:2048'],
@@ -49,6 +69,7 @@ class OtherPartyTransactionController extends Controller
 
         $account = OtherPartyAccount::create([
             'type' => $validated['type'],
+            'category' => $validated['category'] ?? OtherPartyAccount::CATEGORY_REGULAR,
             'name' => $validated['name'],
             'address' => $validated['address'] ?? null,
             'logo_path' => $logoPath,
@@ -75,6 +96,7 @@ class OtherPartyTransactionController extends Controller
     {
         $validated = $request->validate([
             'type' => ['required', 'in:' . OtherPartyAccount::TYPE_ORGANIZATION . ',' . OtherPartyAccount::TYPE_PERSON],
+            'category' => ['sometimes', Rule::in(array_keys(OtherPartyAccount::EDITABLE_CATEGORIES))],
             'name' => ['required', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:1000'],
             'logo' => ['nullable', 'image', 'max:2048'],
@@ -97,6 +119,7 @@ class OtherPartyTransactionController extends Controller
 
         $account->update([
             'type' => $validated['type'],
+            'category' => $validated['category'] ?? $account->category,
             'name' => $validated['name'],
             'address' => $validated['address'] ?? null,
             'logo_path' => $logoPath,

@@ -54,6 +54,17 @@
                 </div>
 
                 <div>
+                    <label for="category" class="block text-sm font-semibold text-slate-700 mb-2">Account Category</label>
+                    <select id="category" name="category"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
+                        @foreach (\App\Models\OtherPartyAccount::EDITABLE_CATEGORIES as $value => $label)
+                            <option value="{{ $value }}" @selected(old('category', $account->category) === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <p class="mt-1 text-xs text-slate-500">A zero outstanding balance is automatically shown as Closed.</p>
+                </div>
+
+                <div>
                     <label for="name" class="block text-sm font-semibold text-slate-700 mb-2">Name *</label>
                     <input type="text" id="name" name="name" value="{{ old('name', $account->name) }}" required
                         class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">

@@ -184,6 +184,120 @@ class BkashAgentPortalTest extends TestCase
         ]);
     }
 
+    public function test_agent_can_create_and_revoke_read_only_api_tokens(): void
+    {
+        $agent = $this->createAgent('bkash-api-token-agent@example.com');
+
+        $response = $this->actingAs($agent)
+            ->post(route('bkash-agent.settings.api-token.create'))
+            ->assertRedirect(route('bkash-agent.settings'));
+        $token = $response->getSession()->get('generatedApiToken');
+        $this->assertNotEmpty($token);
+        $this->assertDatabaseHas('personal_access_tokens', [
+            'tokenable_id' => $agent->id,
+            'name' => 'bkash-read-only-api',
+            'abilities' => '["bkash:read"]',
+        ]);
+        $this->get(route('bkash-agent.settings'))
+            ->assertOk()
+            ->assertSee($token);
+
+        $this->withToken($token)->getJson('/api/v1/bkash-agent/summary')->assertOk();
+
+        $replacementResponse = $this->post(route('bkash-agent.settings.api-token.create'))
+            ->assertRedirect(route('bkash-agent.settings'));
+        $replacementToken = $replacementResponse->getSession()->get('generatedApiToken');
+        $this->assertNotEmpty($replacementToken);
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson('/api/v1/bkash-agent/summary')->assertUnauthorized();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($replacementToken)->getJson('/api/v1/bkash-agent/summary')->assertOk();
+
+        $this->actingAs($agent);
+        $this->delete(route('bkash-agent.settings.api-token.revoke'))
+            ->assertRedirect(route('bkash-agent.settings'));
+        $this->app['auth']->forgetGuards();
+        $this->withToken($replacementToken)->getJson('/api/v1/bkash-agent/summary')->assertUnauthorized();
+    }
+
+    public function test_read_only_api_returns_only_authenticated_agents_bkash_data(): void
+    {
+        $agent = $this->createAgent('bkash-api-data-agent@example.com');
+        $date = now()->toDateString();
+        $this->actingAs($agent)->get(route('bkash-agent.opening-balances'))->assertOk();
+        $cash = $agent->bkashAccounts()->where('is_hand_cash', true)->firstOrFail();
+
+        $this->post(route('bkash-agent.accounts.store'), [
+            'account_name' => 'API Wallet',
+            'account_number' => '01700000077',
+            'account_type' => 'agent',
+        ])->assertRedirect();
+        $account = $agent->bkashAccounts()->where('account_name', 'API Wallet')->firstOrFail();
+        $party = $agent->bkashParties()->create(['name' => 'API Customer']);
+
+        $this->put(route('bkash-agent.opening-balances.update'), [
+            'opening_date' => $date,
+            'balances' => [
+                $cash->id => '1000.00',
+                $account->id => '500.00',
+            ],
+            'party_balances' => [
+                $party->id => ['receivable' => '100.00', 'payable' => '25.00'],
+            ],
+        ])->assertRedirect();
+        $this->post(route('bkash-agent.vouchers.store'), [
+            'entry_date' => $date,
+            'transaction_type' => 'increase',
+            'head_id' => $account->id,
+            'amount' => '50.00',
+            'description' => 'API test transaction',
+        ])->assertRedirect();
+
+        $token = $agent->createToken('test-read-only', ['bkash:read'])->plainTextToken;
+        $baseUrl = '/api/v1/bkash-agent';
+        $this->app['auth']->forgetGuards();
+        $this->getJson($baseUrl.'/summary')->assertUnauthorized();
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson($baseUrl.'/summary?date='.$date)
+            ->assertOk()
+            ->assertJsonPath('data.net_capital', '1625.00')
+            ->assertJsonPath('data.profit_to_date', '50.00');
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson('/api/user')
+            ->assertOk()
+            ->assertJsonMissing(['email' => $agent->email]);
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson($baseUrl.'/accounts?date='.$date)
+            ->assertOk()
+            ->assertJsonFragment([
+                'name' => 'API Wallet',
+                'number' => '01700000077',
+                'balance' => '550.00',
+            ]);
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson($baseUrl.'/parties?date='.$date)
+            ->assertOk()
+            ->assertJsonFragment([
+                'name' => 'API Customer',
+                'receivable' => '100.00',
+                'payable' => '25.00',
+            ]);
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson($baseUrl.'/vouchers?from='.$date.'&to='.$date)
+            ->assertOk()
+            ->assertJsonPath('data.0.description', 'API test transaction');
+
+        $otherAgent = $this->createAgent('bkash-api-other-agent@example.com');
+        $otherToken = $otherAgent->createToken('other-read-only', ['bkash:read'])->plainTextToken;
+        $this->app['auth']->forgetGuards();
+        $this->withToken($otherToken)->getJson($baseUrl.'/accounts')
+            ->assertOk()
+            ->assertJsonMissing(['number' => '01700000077']);
+        $this->withToken($otherToken)->postJson($baseUrl.'/vouchers')
+            ->assertStatus(405);
+    }
+
     public function test_party_ledger_tracks_dated_receivables_payables_and_settlements(): void
     {
         $agent = $this->createAgent('ledger-agent@example.com');

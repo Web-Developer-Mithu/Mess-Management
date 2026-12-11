@@ -121,7 +121,7 @@
                         </div>
                     @endif
                     <div class="rounded-lg border border-rose-200 bg-rose-50/80 p-3">
-                        <div class="text-[10px] font-semibold uppercase tracking-wider text-rose-600">Total Expense</div>
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-rose-600">Total Payment</div>
                         <div class="text-base font-bold text-rose-700 mt-0.5">৳ {{ number_format($totalExpense, 2) }}</div>
                     </div>
                     <div class="rounded-lg border border-emerald-200 bg-emerald-50/80 p-3">
@@ -154,7 +154,7 @@
                                 <tr>
                                     <th class="py-2 px-1.5 sm:px-3 border-b border-indigo-100">Category</th>
                                     <th class="hidden sm:table-cell py-2 px-3 border-b border-indigo-100 text-center">Entries</th>
-                                    <th class="py-2 px-1.5 sm:px-3 border-b border-indigo-100 text-right">Expense</th>
+                                    <th class="py-2 px-1.5 sm:px-3 border-b border-indigo-100 text-right">Payment</th>
                                     <th class="py-2 px-1.5 sm:px-3 border-b border-indigo-100 text-right">Receive</th>
                                     <th class="py-2 px-1.5 sm:px-3 border-b border-indigo-100 text-right">Net</th>
                                 </tr>
@@ -199,7 +199,7 @@
                                 </td>
                                 <td class="py-1.5 px-1.5 sm:px-2.5 align-top">
                                     @if ($transaction->type === 'expense')
-                                        <span class="inline-block rounded-full bg-rose-100 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold text-rose-700">Exp</span>
+                                        <span class="inline-block rounded-full bg-rose-100 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold text-rose-700">Pay</span>
                                     @else
                                         <span class="inline-block rounded-full bg-emerald-100 px-1.5 sm:px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold text-emerald-700">Rcv</span>
                                     @endif

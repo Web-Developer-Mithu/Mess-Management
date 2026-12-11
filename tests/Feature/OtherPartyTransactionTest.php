@@ -33,6 +33,12 @@ class OtherPartyTransactionTest extends TestCase
         Storage::fake('public');
         $superAdmin = User::where('email', 'mdmithurahman40@gmail.com')->firstOrFail();
 
+        $this->actingAs($superAdmin)
+            ->get(route('superadmin.other-transactions.create'))
+            ->assertOk()
+            ->assertSeeText('Account Category')
+            ->assertSeeText('Regular');
+
         $response = $this->actingAs($superAdmin)
             ->post(route('superadmin.other-transactions.store'), [
                 'type' => OtherPartyAccount::TYPE_ORGANIZATION,
@@ -43,14 +49,22 @@ class OtherPartyTransactionTest extends TestCase
 
         $account = OtherPartyAccount::where('name', 'ABC Enterprise')->firstOrFail();
         $response->assertRedirect(route('superadmin.other-transactions.show', $account));
+        $this->assertSame(OtherPartyAccount::CATEGORY_REGULAR, $account->category);
         $this->assertNotNull($account->logo_path);
         Storage::disk('public')->assertExists($account->logo_path);
 
         $oldLogo = $account->logo_path;
 
         $this->actingAs($superAdmin)
+            ->get(route('superadmin.other-transactions.edit', $account))
+            ->assertOk()
+            ->assertSeeText('Account Category')
+            ->assertSeeText('Regular');
+
+        $this->actingAs($superAdmin)
             ->put(route('superadmin.other-transactions.update', $account), [
                 'type' => OtherPartyAccount::TYPE_ORGANIZATION,
+                'category' => OtherPartyAccount::CATEGORY_DELAYED,
                 'name' => 'ABC Enterprise Ltd',
                 'address' => 'Mirpur, Dhaka',
                 'logo' => UploadedFile::fake()->image('new-logo.png'),
@@ -59,6 +73,7 @@ class OtherPartyTransactionTest extends TestCase
 
         $account->refresh();
         $this->assertSame('ABC Enterprise Ltd', $account->name);
+        $this->assertSame(OtherPartyAccount::CATEGORY_DELAYED, $account->category);
         $this->assertSame('Mirpur, Dhaka', $account->address);
         Storage::disk('public')->assertMissing($oldLogo);
         Storage::disk('public')->assertExists($account->logo_path);
@@ -91,14 +106,91 @@ class OtherPartyTransactionTest extends TestCase
             ])
             ->assertRedirect(route('superadmin.other-transactions.show', $account));
 
-        $this->assertDatabaseCount('other_party_transactions', 2);
+        $this->assertSame(2, $account->transactions()->count());
 
         $this->actingAs($superAdmin)
             ->get(route('superadmin.other-transactions.show', $account))
             ->assertOk()
+            ->assertSeeText('Payment')
             ->assertSee('1,500.00')
             ->assertSee('2,500.00')
             ->assertSee('1,000.00');
     }
-}
 
+    public function test_account_category_filter_shows_closed_balances_and_category_totals(): void
+    {
+        $superAdmin = User::where('email', 'mdmithurahman40@gmail.com')->firstOrFail();
+        $regular = $this->createAccount('Regular Customer', OtherPartyAccount::CATEGORY_REGULAR);
+        $delayed = $this->createAccount('Delayed Customer', OtherPartyAccount::CATEGORY_DELAYED);
+        $uncertain = $this->createAccount('Uncertain Customer', OtherPartyAccount::CATEGORY_UNCERTAIN);
+        $closed = $this->createAccount('Settled Customer', OtherPartyAccount::CATEGORY_DELAYED);
+
+        $regular->transactions()->createMany([
+            ['type' => OtherPartyTransaction::TYPE_EXPENSE, 'amount' => '100.00'],
+            ['type' => OtherPartyTransaction::TYPE_RECEIVE, 'amount' => '40.00'],
+        ]);
+        $delayed->transactions()->createMany([
+            ['type' => OtherPartyTransaction::TYPE_EXPENSE, 'amount' => '200.00'],
+            ['type' => OtherPartyTransaction::TYPE_RECEIVE, 'amount' => '100.00'],
+        ]);
+        $uncertain->transactions()->create([
+            'type' => OtherPartyTransaction::TYPE_EXPENSE,
+            'amount' => '300.00',
+        ]);
+        $closed->transactions()->createMany([
+            ['type' => OtherPartyTransaction::TYPE_EXPENSE, 'amount' => '50.00'],
+            ['type' => OtherPartyTransaction::TYPE_RECEIVE, 'amount' => '50.00'],
+        ]);
+        $accountsWithTotals = OtherPartyAccount::query()
+            ->withSum(['transactions as total_expense' => fn ($query) => $query->where('type', OtherPartyTransaction::TYPE_EXPENSE)], 'amount')
+            ->withSum(['transactions as total_receive' => fn ($query) => $query->where('type', OtherPartyTransaction::TYPE_RECEIVE)], 'amount')
+            ->get();
+        $expectedRegularPayment = $accountsWithTotals
+            ->filter(function (OtherPartyAccount $account) {
+                $balance = round((float) ($account->total_receive ?? 0) - (float) ($account->total_expense ?? 0), 2);
+
+                return $account->effectiveCategory($balance) === OtherPartyAccount::CATEGORY_REGULAR;
+            })
+            ->sum('total_expense');
+        $expectedAllPayment = OtherPartyTransaction::where('type', OtherPartyTransaction::TYPE_EXPENSE)->sum('amount');
+
+        $this->actingAs($superAdmin)
+            ->get(route('superadmin.other-transactions.index'))
+            ->assertOk()
+            ->assertSee('Regular Customer')
+            ->assertDontSee('Delayed Customer')
+            ->assertDontSee('Settled Customer')
+            ->assertSee('Total Payment')
+            ->assertSee('৳ '.number_format($expectedRegularPayment, 2));
+
+        $this->get(route('superadmin.other-transactions.index', ['category' => 'all']))
+            ->assertOk()
+            ->assertSee('Regular Customer')
+            ->assertSee('Delayed Customer')
+            ->assertSee('Uncertain Customer')
+            ->assertSee('Settled Customer')
+            ->assertSee('৳ '.number_format($expectedAllPayment, 2));
+
+        $this->get(route('superadmin.other-transactions.index', ['category' => 'closed']))
+            ->assertOk()
+            ->assertSee('Settled Customer')
+            ->assertSee('Closed')
+            ->assertDontSee('Delayed Customer');
+
+        $this->get(route('superadmin.other-transactions.index', ['category' => 'delayed']))
+            ->assertOk()
+            ->assertSee('Delayed Customer')
+            ->assertSee('Delayed')
+            ->assertDontSee('Settled Customer')
+            ->assertSee('৳ 200.00');
+    }
+
+    private function createAccount(string $name, string $category): OtherPartyAccount
+    {
+        return OtherPartyAccount::create([
+            'type' => OtherPartyAccount::TYPE_PERSON,
+            'category' => $category,
+            'name' => $name,
+        ]);
+    }
+}

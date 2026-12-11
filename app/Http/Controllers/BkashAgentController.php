@@ -23,6 +23,8 @@ use Illuminate\View\View;
 
 class BkashAgentController extends Controller
 {
+    private const API_TOKEN_NAME = 'bkash-read-only-api';
+
     public function agentAccess(BkashAgentLedgerCalculator $ledgerCalculator): View
     {
         $agents = User::where('role', User::ROLE_BKASH_AGENT)
@@ -364,8 +366,38 @@ class BkashAgentController extends Controller
         $agentSettings = $user->bkashSettings()->firstOrCreate([], [
             'organization_name' => $user->name,
         ]);
+        $hasApiToken = $user->tokens()->where('name', self::API_TOKEN_NAME)->exists();
+        $canManageApiToken = $user->isBkashAgent() && ! session()->has('impersonate_by');
 
-        return view('bkash-agent.settings', compact('agentSettings'));
+        return view('bkash-agent.settings', compact('agentSettings', 'hasApiToken', 'canManageApiToken'));
+    }
+
+    public function createApiToken(Request $request): RedirectResponse
+    {
+        abort_unless(auth()->user()->isBkashAgent() && ! session()->has('impersonate_by'), 403);
+        if (! $request->isSecure() && app()->environment('production')) {
+            return back()->withErrors([
+                'api' => 'API token তৈরির আগে HTTPS/SSL চালু করুন। HTTP connection-এ secret token নিরাপদ নয়।',
+            ]);
+        }
+
+        $user = auth()->user();
+        $user->tokens()->where('name', self::API_TOKEN_NAME)->delete();
+        $token = $user->createToken(self::API_TOKEN_NAME, ['bkash:read']);
+
+        return redirect()->route('bkash-agent.settings')
+            ->with('generatedApiToken', $token->plainTextToken)
+            ->with('success', 'Read-only API token তৈরি হয়েছে। নিরাপদ স্থানে কপি করুন—পরে আর দেখা যাবে না।');
+    }
+
+    public function revokeApiToken(): RedirectResponse
+    {
+        abort_unless(auth()->user()->isBkashAgent() && ! session()->has('impersonate_by'), 403);
+
+        auth()->user()->tokens()->where('name', self::API_TOKEN_NAME)->delete();
+
+        return redirect()->route('bkash-agent.settings')
+            ->with('success', 'API token বাতিল করা হয়েছে। সংযুক্ত সফটওয়্যার আর API ব্যবহার করতে পারবে না।');
     }
 
     public function updateSettings(Request $request): RedirectResponse

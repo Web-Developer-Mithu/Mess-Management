@@ -110,7 +110,7 @@
                 </div>
             @endif
             <div class="rounded-xl border border-rose-200 bg-white p-5 shadow-sm">
-                <div class="text-xs font-semibold uppercase tracking-wider text-rose-600">Total Expense</div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-rose-600">Total Payment</div>
                 <div class="mt-2 text-2xl font-bold text-rose-700">৳ {{ number_format($totalExpense, 2) }}</div>
             </div>
             <div class="rounded-xl border border-emerald-200 bg-white p-5 shadow-sm">
@@ -178,7 +178,7 @@
                     <label for="type" class="block text-xs font-semibold text-slate-700 mb-1.5">Type *</label>
                     <select id="type" name="type" required
                         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
-                        <option value="expense" {{ old('type') === 'expense' ? 'selected' : '' }}>Expense</option>
+                        <option value="expense" {{ old('type') === 'expense' ? 'selected' : '' }}>Payment</option>
                         <option value="receive" {{ old('type') === 'receive' ? 'selected' : '' }}>Receive</option>
                     </select>
                 </div>
@@ -336,7 +336,7 @@
                             <tr>
                                 <th class="px-6 py-2.5">Category</th>
                                 <th class="px-6 py-2.5 text-center">Entries</th>
-                                <th class="px-6 py-2.5 text-right">Expense</th>
+                                <th class="px-6 py-2.5 text-right">Payment</th>
                                 <th class="px-6 py-2.5 text-right">Receive</th>
                                 <th class="px-6 py-2.5 text-right">Net</th>
                             </tr>
@@ -417,7 +417,7 @@
                                     </td>
                                     <td class="px-6 py-3.5 whitespace-nowrap">
                                         @if ($transaction->type === 'expense')
-                                            <span class="rounded-full bg-rose-50 border border-rose-200 px-2.5 py-0.5 text-xs font-semibold text-rose-700">Expense</span>
+                                            <span class="rounded-full bg-rose-50 border border-rose-200 px-2.5 py-0.5 text-xs font-semibold text-rose-700">Payment</span>
                                         @else
                                             <span class="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">Receive</span>
                                         @endif
@@ -482,7 +482,7 @@
                     <label for="edit_type" class="block text-xs font-semibold text-slate-700 mb-1.5">Type *</label>
                     <select id="edit_type" name="type" required
                         class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none">
-                        <option value="expense">Expense</option>
+                        <option value="expense">Payment</option>
                         <option value="receive">Receive</option>
                     </select>
                 </div>

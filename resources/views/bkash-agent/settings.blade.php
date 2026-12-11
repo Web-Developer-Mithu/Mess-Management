@@ -84,6 +84,71 @@
             </div>
         </form>
 
+        @if($canManageApiToken)
+            <section class="mt-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-[0.16em] text-indigo-600">External software</p>
+                        <h2 class="mt-1 text-xl font-black text-slate-900">Read-only API</h2>
+                        <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">অন্য সফটওয়্যারে আপনার বিকাশ এজেন্টের সারাংশ, খাত, পাওনা-দেনা ও ভাউচার দেখাতে API token তৈরি করুন। API দিয়ে কোনো তথ্য পরিবর্তন করা যাবে না।</p>
+                    </div>
+                    @if($hasApiToken)
+                        <div class="flex flex-col gap-2 sm:flex-row">
+                            <form method="POST" action="{{ route('bkash-agent.settings.api-token.create') }}" onsubmit="return confirm('নতুন token তৈরি করলে বর্তমান token বাতিল হবে। চালিয়ে যাবেন?')">
+                                @csrf
+                                <button class="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700 sm:w-auto">নতুন token তৈরি</button>
+                            </form>
+                            <form method="POST" action="{{ route('bkash-agent.settings.api-token.revoke') }}" onsubmit="return confirm('API token বাতিল করবেন? সংযুক্ত সফটওয়্যারের API বন্ধ হয়ে যাবে।')">
+                                @csrf @method('DELETE')
+                                <button class="w-full rounded-xl border border-rose-200 px-4 py-2.5 text-sm font-bold text-rose-700 hover:bg-rose-50 sm:w-auto">Token বাতিল</button>
+                            </form>
+                        </div>
+                    @else
+                        <form method="POST" action="{{ route('bkash-agent.settings.api-token.create') }}">
+                            @csrf
+                            <button class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">API token তৈরি</button>
+                        </form>
+                    @endif
+                </div>
+
+                @if(session('generatedApiToken'))
+                    <div class="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-4">
+                        <p class="text-sm font-black text-amber-900">Token এখনই কপি করে নিরাপদে রাখুন</p>
+                        <p class="mt-1 text-xs text-amber-800">এই token আর দেখানো হবে না। কাউকে প্রকাশ করবেন না। নতুন token তৈরি করলে আগেরটি বাতিল হবে।</p>
+                        <input readonly value="{{ session('generatedApiToken') }}" aria-label="নতুন API token" class="mt-3 w-full select-all rounded-lg border border-amber-300 bg-white px-3 py-2 font-mono text-xs text-slate-800">
+                    </div>
+                @elseif($hasApiToken)
+                    <p class="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">একটি API token সক্রিয় আছে। নিরাপত্তার জন্য এটি আর দেখানো হবে না।</p>
+                @endif
+
+                <div class="mt-5 grid gap-3 sm:grid-cols-2">
+                    <div class="rounded-xl bg-slate-50 p-4">
+                        <p class="text-xs font-bold text-slate-500">Base URL</p>
+                        <code class="mt-1 block break-all text-xs text-slate-800">{{ url('/api/v1/bkash-agent') }}</code>
+                        <p class="mt-3 text-xs font-bold text-slate-500">Request header</p>
+                        <code class="mt-1 block break-all text-xs text-slate-800">Authorization: Bearer YOUR_API_TOKEN</code>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 p-4">
+                        <p class="text-xs font-bold text-slate-500">Read-only endpoints</p>
+                        <ul class="mt-2 space-y-1 text-xs text-slate-700">
+                            <li><code>GET /summary?date=YYYY-MM-DD</code></li>
+                            <li><code>GET /accounts?date=YYYY-MM-DD</code></li>
+                            <li><code>GET /parties?date=YYYY-MM-DD</code></li>
+                            <li><code>GET /vouchers?from=YYYY-MM-DD&amp;to=YYYY-MM-DD</code></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <p class="text-xs font-bold text-slate-500">উদাহরণ request</p>
+                    <code class="mt-2 block break-all text-xs text-slate-800">curl -H "Authorization: Bearer YOUR_API_TOKEN" "{{ url('/api/v1/bkash-agent/summary') }}"</code>
+                </div>
+                @unless(request()->isSecure())
+                    <p class="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800">এই পেজটি HTTPS-এ খোলা হয়নি। নিরাপত্তার জন্য production-এ HTTPS/SSL ছাড়া API token তৈরি বা API ব্যবহার করা যাবে না।</p>
+                @endunless
+                <p class="mt-4 text-xs leading-5 text-slate-500">Production-এ HTTPS ব্যবহার করুন। Token হারালে বা প্রকাশ পেলে বাতিল করে নতুন token তৈরি করুন। প্রতি মিনিটে সর্বোচ্চ ৬০টি request গ্রহণ করা হবে।</p>
+            </section>
+        @endif
+
         <p class="mt-4 text-center text-xs text-slate-500">এই প্রতিষ্ঠানের তথ্য শুধু আপনার এজেন্ট পোর্টাল ও রিপোর্টে ব্যবহৃত হবে।</p>
     </main>
 

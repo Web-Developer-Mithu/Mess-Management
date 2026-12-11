@@ -140,6 +140,8 @@ Route::middleware(['auth', 'bkash.agent'])->group(function () {
     Route::put('/bkash-agent/opening-balances', [\App\Http\Controllers\BkashAgentController::class, 'updateOpeningBalances'])->name('bkash-agent.opening-balances.update');
     Route::get('/bkash-agent/settings', [\App\Http\Controllers\BkashAgentController::class, 'settings'])->name('bkash-agent.settings');
     Route::put('/bkash-agent/settings', [\App\Http\Controllers\BkashAgentController::class, 'updateSettings'])->name('bkash-agent.settings.update');
+    Route::post('/bkash-agent/settings/api-token', [\App\Http\Controllers\BkashAgentController::class, 'createApiToken'])->name('bkash-agent.settings.api-token.create');
+    Route::delete('/bkash-agent/settings/api-token', [\App\Http\Controllers\BkashAgentController::class, 'revokeApiToken'])->name('bkash-agent.settings.api-token.revoke');
     Route::post('/bkash-agent/parties', [\App\Http\Controllers\BkashAgentController::class, 'storeParty'])->name('bkash-agent.parties.store');
     Route::put('/bkash-agent/parties/{party}', [\App\Http\Controllers\BkashAgentController::class, 'updateParty'])->name('bkash-agent.parties.update');
     Route::delete('/bkash-agent/parties/{party}', [\App\Http\Controllers\BkashAgentController::class, 'destroyParty'])->name('bkash-agent.parties.destroy');
