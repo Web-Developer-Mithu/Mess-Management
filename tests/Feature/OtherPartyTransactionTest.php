@@ -21,7 +21,7 @@ class OtherPartyTransactionTest extends TestCase
         $this->actingAs($superAdmin)
             ->get(route('superadmin.dashboard'))
             ->assertOk()
-            ->assertSee("Mithu's Transaction With Others", false);
+            ->assertSee('Transaction With Others', false);
 
         $this->actingAs($superAdmin)
             ->get(route('superadmin.other-transactions.index'))

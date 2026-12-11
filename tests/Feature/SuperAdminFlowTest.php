@@ -28,7 +28,10 @@ class SuperAdminFlowTest extends TestCase
 
         $this->get('/superadmin')
             ->assertOk()
-            ->assertSeeText('Active Messes');
+            ->assertSeeText('Active Messes')
+            ->assertSee('Super Admin navigation', false)
+            ->assertSee('dashboard-mess-grid', false)
+            ->assertSeeText('Administrator');
     }
 
     public function test_super_admin_can_update_mess_name_and_logo(): void
