@@ -190,6 +190,7 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::get('/superadmin/other-transactions/{account}/edit', [\App\Http\Controllers\OtherPartyTransactionController::class, 'edit'])->name('superadmin.other-transactions.edit');
     Route::put('/superadmin/other-transactions/{account}', [\App\Http\Controllers\OtherPartyTransactionController::class, 'update'])->name('superadmin.other-transactions.update');
     Route::delete('/superadmin/other-transactions/{account}', [\App\Http\Controllers\OtherPartyTransactionController::class, 'destroy'])->name('superadmin.other-transactions.destroy');
+    Route::post('/superadmin/other-transactions/{account}/pin', [\App\Http\Controllers\OtherPartyTransactionController::class, 'togglePin'])->name('superadmin.other-transactions.pin');
     Route::post('/superadmin/other-transactions/{account}/transactions', [\App\Http\Controllers\OtherPartyTransactionController::class, 'storeTransaction'])->name('superadmin.other-transactions.transactions.store');
     Route::put('/superadmin/other-transactions/{account}/transactions/{transaction}', [\App\Http\Controllers\OtherPartyTransactionController::class, 'updateTransaction'])->name('superadmin.other-transactions.transactions.update');
     Route::get('/superadmin/other-transactions/{account}/transactions/{transaction}/voucher', [\App\Http\Controllers\OtherPartyTransactionController::class, 'voucher'])->name('superadmin.other-transactions.voucher');

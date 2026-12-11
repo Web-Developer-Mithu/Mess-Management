@@ -19,12 +19,23 @@ class OtherPartyTransactionController extends Controller
     {
         $validated = $request->validate([
             'category' => ['sometimes', Rule::in(['all', ...array_keys(OtherPartyAccount::CATEGORY_LABELS)])],
+            'search' => ['sometimes', 'nullable', 'string', 'max:255'],
         ]);
         $selectedCategory = $validated['category'] ?? OtherPartyAccount::CATEGORY_REGULAR;
+        $search = trim($validated['search'] ?? '');
 
-        $allAccounts = OtherPartyAccount::query()
+        $accountsQuery = OtherPartyAccount::query();
+        if ($search !== '') {
+            $accountsQuery->where(function ($query) use ($search) {
+                $query->where('name', 'like', '%'.$search.'%')
+                    ->orWhere('address', 'like', '%'.$search.'%');
+            });
+        }
+
+        $allAccounts = $accountsQuery
             ->withSum(['transactions as total_expense' => fn ($q) => $q->where('type', OtherPartyTransaction::TYPE_EXPENSE)], 'amount')
             ->withSum(['transactions as total_receive' => fn ($q) => $q->where('type', OtherPartyTransaction::TYPE_RECEIVE)], 'amount')
+            ->orderByDesc('is_pinned')
             ->latest()
             ->get();
         $allAccounts->each(function (OtherPartyAccount $account) {
@@ -43,7 +54,8 @@ class OtherPartyTransactionController extends Controller
             'accounts',
             'overallExpense',
             'overallReceive',
-            'selectedCategory'
+            'selectedCategory',
+            'search'
         ));
     }
 
@@ -55,7 +67,7 @@ class OtherPartyTransactionController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'type' => ['required', 'in:' . OtherPartyAccount::TYPE_ORGANIZATION . ',' . OtherPartyAccount::TYPE_PERSON],
+            'type' => ['required', 'in:'.OtherPartyAccount::TYPE_ORGANIZATION.','.OtherPartyAccount::TYPE_PERSON],
             'category' => ['sometimes', Rule::in(array_keys(OtherPartyAccount::EDITABLE_CATEGORIES))],
             'name' => ['required', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:1000'],
@@ -95,7 +107,7 @@ class OtherPartyTransactionController extends Controller
     public function update(Request $request, OtherPartyAccount $account): RedirectResponse
     {
         $validated = $request->validate([
-            'type' => ['required', 'in:' . OtherPartyAccount::TYPE_ORGANIZATION . ',' . OtherPartyAccount::TYPE_PERSON],
+            'type' => ['required', 'in:'.OtherPartyAccount::TYPE_ORGANIZATION.','.OtherPartyAccount::TYPE_PERSON],
             'category' => ['sometimes', Rule::in(array_keys(OtherPartyAccount::EDITABLE_CATEGORIES))],
             'name' => ['required', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:1000'],
@@ -143,10 +155,30 @@ class OtherPartyTransactionController extends Controller
             ->with('success', 'Account deleted successfully.');
     }
 
+    public function togglePin(Request $request, OtherPartyAccount $account): RedirectResponse
+    {
+        $validated = $request->validate([
+            'category' => ['required', Rule::in(['all', ...array_keys(OtherPartyAccount::CATEGORY_LABELS)])],
+            'search' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $account->update(['is_pinned' => ! $account->is_pinned]);
+
+        $filters = ['category' => $validated['category']];
+        $search = trim($validated['search'] ?? '');
+        if ($search !== '') {
+            $filters['search'] = $search;
+        }
+
+        return redirect()
+            ->route('superadmin.other-transactions.index', $filters)
+            ->with('success', $account->is_pinned ? 'Account pinned to the top.' : 'Account unpinned.');
+    }
+
     public function storeTransaction(Request $request, OtherPartyAccount $account): RedirectResponse
     {
         $validated = $request->validate([
-            'type' => ['required', 'in:' . OtherPartyTransaction::TYPE_EXPENSE . ',' . OtherPartyTransaction::TYPE_RECEIVE],
+            'type' => ['required', 'in:'.OtherPartyTransaction::TYPE_EXPENSE.','.OtherPartyTransaction::TYPE_RECEIVE],
             'category' => ['nullable', 'string', 'max:100'],
             'amount' => ['required', 'numeric', 'min:0.01'],
             'transaction_date' => ['nullable', 'date'],
@@ -165,7 +197,7 @@ class OtherPartyTransactionController extends Controller
         abort_unless($transaction->other_party_account_id === $account->id, 404);
 
         $validated = $request->validate([
-            'type' => ['required', 'in:' . OtherPartyTransaction::TYPE_EXPENSE . ',' . OtherPartyTransaction::TYPE_RECEIVE],
+            'type' => ['required', 'in:'.OtherPartyTransaction::TYPE_EXPENSE.','.OtherPartyTransaction::TYPE_RECEIVE],
             'category' => ['nullable', 'string', 'max:100'],
             'amount' => ['required', 'numeric', 'min:0.01'],
             'transaction_date' => ['nullable', 'date'],
@@ -346,7 +378,7 @@ class OtherPartyTransactionController extends Controller
         if ($fromDate !== '') {
             $periodStartDate = $fromDate;
         } elseif ($month !== '' && preg_match('/^\d{4}-\d{2}$/', $month)) {
-            $periodStartDate = $month . '-01';
+            $periodStartDate = $month.'-01';
         }
 
         $openingBalance = null;

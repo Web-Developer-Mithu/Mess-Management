@@ -35,7 +35,15 @@
                     class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition">
                     + Open New Account
                 </a>
-                <form method="GET" action="{{ route('superadmin.other-transactions.index') }}" class="flex items-center gap-2">
+                <form method="GET" action="{{ route('superadmin.other-transactions.index') }}" class="flex flex-wrap items-center justify-end gap-2">
+                    <label for="account_search" class="sr-only">Search accounts</label>
+                    <input id="account_search" type="search" name="search" value="{{ $search }}"
+                        placeholder="Search name or address"
+                        class="w-48 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none">
+                    <button type="submit"
+                        class="rounded-lg bg-slate-800 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-700 transition">
+                        Search
+                    </button>
                     <label for="account_category" class="text-xs font-semibold text-slate-600">Category</label>
                     <select id="account_category" name="category" onchange="this.form.submit()"
                         class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none">
@@ -45,6 +53,12 @@
                         <option value="uncertain" @selected($selectedCategory === 'uncertain')>Uncertain</option>
                         <option value="all" @selected($selectedCategory === 'all')>All Categories</option>
                     </select>
+                    @if ($search !== '')
+                        <a href="{{ route('superadmin.other-transactions.index', ['category' => $selectedCategory]) }}"
+                            class="text-sm font-semibold text-slate-600 hover:text-slate-900">
+                            Clear
+                        </a>
+                    @endif
                 </form>
             </div>
         </div>
@@ -99,7 +113,9 @@
                         + Open First Account
                     </a>
                 @else
-                    <p class="text-slate-500 text-sm mb-4">No accounts in this category.</p>
+                    <p class="text-slate-500 text-sm mb-4">
+                        {{ $search !== '' ? 'No accounts matched your search.' : 'No accounts in this category.' }}
+                    </p>
                     <a href="{{ route('superadmin.other-transactions.index', ['category' => 'all']) }}"
                         class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
                         View All Categories
@@ -130,6 +146,9 @@
                                         <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $account->type === 'organization' ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-amber-50 text-amber-700 border border-amber-200' }}">
                                             {{ $account->type === 'organization' ? 'Organization' : 'Person' }}
                                         </span>
+                                        @if ($account->is_pinned)
+                                            <span class="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">Pinned</span>
+                                        @endif
                                         <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $account->effective_category === 'closed' ? 'bg-slate-100 text-slate-600' : ($account->effective_category === 'delayed' ? 'bg-amber-50 text-amber-700' : ($account->effective_category === 'uncertain' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700')) }}">
                                             {{ \App\Models\OtherPartyAccount::CATEGORY_LABELS[$account->effective_category] }}
                                         </span>
@@ -160,6 +179,15 @@
                         </div>
 
                         <div class="mt-3 flex items-center gap-2">
+                            <form method="POST" action="{{ route('superadmin.other-transactions.pin', $account) }}">
+                                @csrf
+                                <input type="hidden" name="category" value="{{ $selectedCategory }}">
+                                <input type="hidden" name="search" value="{{ $search }}">
+                                <button type="submit"
+                                    class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 transition">
+                                    {{ $account->is_pinned ? 'Unpin' : 'Pin' }}
+                                </button>
+                            </form>
                             <a href="{{ route('superadmin.other-transactions.show', $account) }}"
                                 class="flex-1 text-center rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-700 transition">
                                 View Ledger / Update

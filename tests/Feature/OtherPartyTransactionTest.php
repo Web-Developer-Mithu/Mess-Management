@@ -185,6 +185,67 @@ class OtherPartyTransactionTest extends TestCase
             ->assertSee('৳ 200.00');
     }
 
+    public function test_account_search_filters_by_name_or_address_within_selected_category(): void
+    {
+        $superAdmin = User::where('email', 'mdmithurahman40@gmail.com')->firstOrFail();
+        $matching = $this->createAccount('Searchable Customer', OtherPartyAccount::CATEGORY_REGULAR);
+        $matching->update(['address' => 'North Search Road']);
+        $matching->transactions()->create(['type' => OtherPartyTransaction::TYPE_EXPENSE, 'amount' => 100]);
+        $another = $this->createAccount('Another Customer', OtherPartyAccount::CATEGORY_REGULAR);
+        $another->transactions()->create(['type' => OtherPartyTransaction::TYPE_EXPENSE, 'amount' => 100]);
+        $delayed = $this->createAccount('Delayed Search Customer', OtherPartyAccount::CATEGORY_DELAYED);
+        $delayed->transactions()->create(['type' => OtherPartyTransaction::TYPE_EXPENSE, 'amount' => 100]);
+
+        $this->actingAs($superAdmin)
+            ->get(route('superadmin.other-transactions.index', [
+                'category' => 'regular',
+                'search' => 'Search',
+            ]))
+            ->assertOk()
+            ->assertSee('Searchable Customer')
+            ->assertDontSee('Another Customer')
+            ->assertDontSee('Delayed Search Customer')
+            ->assertSee('value="Search"', false)
+            ->assertSee('value="regular" selected', false);
+
+        $this->get(route('superadmin.other-transactions.index', [
+            'category' => 'all',
+            'search' => 'North Search Road',
+        ]))
+            ->assertOk()
+            ->assertSee('Searchable Customer')
+            ->assertDontSee('Another Customer');
+    }
+
+    public function test_account_can_be_pinned_and_appears_before_newer_unpinned_accounts(): void
+    {
+        $superAdmin = User::where('email', 'mdmithurahman40@gmail.com')->firstOrFail();
+        $pinned = $this->createAccount('Older Pinned Account', OtherPartyAccount::CATEGORY_REGULAR);
+        $unpinned = $this->createAccount('Newer Unpinned Account', OtherPartyAccount::CATEGORY_REGULAR);
+
+        $this->actingAs($superAdmin)
+            ->post(route('superadmin.other-transactions.pin', $pinned), [
+                'category' => 'all',
+                'search' => '',
+            ])
+            ->assertRedirect(route('superadmin.other-transactions.index', ['category' => 'all']));
+
+        $this->assertTrue($pinned->fresh()->is_pinned);
+
+        $this->get(route('superadmin.other-transactions.index', ['category' => 'all']))
+            ->assertOk()
+            ->assertSeeInOrder(['Older Pinned Account', 'Newer Unpinned Account'])
+            ->assertSeeText('Pinned')
+            ->assertSeeText('Unpin');
+
+        $this->post(route('superadmin.other-transactions.pin', $pinned), [
+            'category' => 'all',
+            'search' => '',
+        ])->assertRedirect(route('superadmin.other-transactions.index', ['category' => 'all']));
+
+        $this->assertFalse($pinned->fresh()->is_pinned);
+    }
+
     private function createAccount(string $name, string $category): OtherPartyAccount
     {
         return OtherPartyAccount::create([

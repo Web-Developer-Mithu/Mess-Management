@@ -38,9 +38,14 @@ class OtherPartyAccount extends Model
     protected $fillable = [
         'type',
         'category',
+        'is_pinned',
         'name',
         'address',
         'logo_path',
+    ];
+
+    protected $casts = [
+        'is_pinned' => 'boolean',
     ];
 
     public function transactions(): HasMany
