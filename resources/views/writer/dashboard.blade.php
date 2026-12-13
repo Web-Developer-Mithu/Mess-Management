@@ -188,11 +188,21 @@
                     <h2 class="text-lg font-bold text-stone-900 mb-4">📚 আমার লেখাসমূহ ({{ $posts->count() }})</h2>
                     <div class="space-y-4">
                         @foreach ($posts as $post)
+                            @php
+                                $postImageUrl = $post->image_path
+                                    ? asset('storage/' . $post->image_path)
+                                    : match (true) {
+                                        str_contains($post->title, 'পানি') => asset('images/writer/book-pani.jpg'),
+                                        str_contains($post->title, 'পর জনম') => asset('images/writer/book-por.jpg'),
+                                        str_contains($post->title, 'তোমার স্বপ্নে') => asset('images/writer/book-toma.jpg'),
+                                        default => '',
+                                    };
+                            @endphp
                             <div class="rounded-xl border border-stone-200 p-4 bg-stone-50/50">
                                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                                     <div class="flex items-center gap-3">
-                                        @if ($post->image_path)
-                                            <img src="{{ asset('storage/' . $post->image_path) }}" alt="{{ $post->title }}"
+                                        @if ($postImageUrl)
+                                            <img src="{{ $postImageUrl }}" alt="{{ $post->title }}"
                                                 class="w-12 h-12 rounded-lg object-cover border border-stone-200 shrink-0">
                                         @endif
                                         <div>
@@ -204,7 +214,7 @@
                                     </div>
                                     <div class="flex items-center gap-3">
                                         <button type="button"
-                                            onclick="openEditPostModal({{ $post->id }}, '{{ $post->type }}', {{ json_encode($post->title) }}, {{ json_encode($post->category ?? '') }}, {{ json_encode($post->content) }}, {{ $post->is_published ? 'true' : 'false' }}, {{ json_encode($post->image_path ? asset('storage/' . $post->image_path) : '') }})"
+                                            onclick="openEditPostModal({{ $post->id }}, '{{ $post->type }}', {{ json_encode($post->title) }}, {{ json_encode($post->category ?? '') }}, {{ json_encode($post->content) }}, {{ $post->is_published ? 'true' : 'false' }}, {{ json_encode($postImageUrl) }})"
                                             class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">
                                             এডিট
                                         </button>
