@@ -280,8 +280,14 @@ class WriterPortalController extends Controller
             'category' => ['nullable', 'string', 'max:100'],
             'published_year' => ['nullable', 'string', 'max:20'],
             'content' => ['required', 'string'],
+            'image' => ['nullable', 'image', 'max:2048'],
             'is_published' => ['nullable', 'boolean'],
         ]);
+
+        $imagePath = null;
+        if ($request->hasFile('image')) {
+            $imagePath = $request->file('image')->store('writer-posts', 'public');
+        }
 
         $profile->posts()->create([
             'type' => $validated['type'],
@@ -289,6 +295,7 @@ class WriterPortalController extends Controller
             'category' => $validated['category'] ?? null,
             'published_year' => $validated['published_year'] ?? date('Y'),
             'content' => $validated['content'],
+            'image_path' => $imagePath,
             'is_published' => $request->boolean('is_published', true),
         ]);
 
@@ -306,8 +313,22 @@ class WriterPortalController extends Controller
             'category' => ['nullable', 'string', 'max:100'],
             'published_year' => ['nullable', 'string', 'max:20'],
             'content' => ['required', 'string'],
+            'image' => ['nullable', 'image', 'max:2048'],
+            'remove_image' => ['nullable', 'boolean'],
             'is_published' => ['nullable', 'boolean'],
         ]);
+
+        $imagePath = $post->image_path;
+        if ($request->boolean('remove_image') && $imagePath) {
+            Storage::disk('public')->delete($imagePath);
+            $imagePath = null;
+        }
+        if ($request->hasFile('image')) {
+            if ($imagePath) {
+                Storage::disk('public')->delete($imagePath);
+            }
+            $imagePath = $request->file('image')->store('writer-posts', 'public');
+        }
 
         $post->update([
             'type' => $validated['type'],
@@ -315,6 +336,7 @@ class WriterPortalController extends Controller
             'category' => $validated['category'] ?? null,
             'published_year' => $validated['published_year'] ?? $post->published_year,
             'content' => $validated['content'],
+            'image_path' => $imagePath,
             'is_published' => $request->boolean('is_published'),
         ]);
 
@@ -325,6 +347,10 @@ class WriterPortalController extends Controller
     {
         $profile = auth()->user()->writerProfile;
         abort_unless($profile && $post->writer_profile_id === $profile->id, 403);
+
+        if ($post->image_path) {
+            Storage::disk('public')->delete($post->image_path);
+        }
 
         $post->delete();
 

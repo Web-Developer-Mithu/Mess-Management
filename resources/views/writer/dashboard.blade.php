@@ -137,7 +137,7 @@
                 <!-- Publish New Writing -->
                 <div id="publishSection" class="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
                     <h2 class="text-lg font-bold text-stone-900 mb-4">✍️ নতুন লেখা পাবলিশ করুন</h2>
-                    <form method="POST" action="{{ route('writer.posts.store') }}" class="space-y-4">
+                    <form method="POST" action="{{ route('writer.posts.store') }}" enctype="multipart/form-data" class="space-y-4">
                         @csrf
                         <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
                             <div>
@@ -165,6 +165,11 @@
                             <textarea name="content" rows="5" required placeholder="আপনার কবিতা, গল্প বা প্রবন্ধ লিখুন..."
                                 class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"></textarea>
                         </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-stone-700 mb-1">লেখার ছবি / কভার (ঐচ্ছিক)</label>
+                            <input type="file" name="image" accept="image/*"
+                                class="w-full rounded-lg border border-stone-300 px-3 py-2 text-xs text-stone-600 file:mr-3 file:rounded-md file:border-0 file:bg-amber-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-amber-800">
+                        </div>
                         <div class="flex items-center justify-between">
                             <label class="inline-flex items-center gap-2 text-xs font-semibold text-stone-700">
                                 <input type="checkbox" name="is_published" value="1" checked class="rounded text-amber-600">
@@ -185,15 +190,21 @@
                         @foreach ($posts as $post)
                             <div class="rounded-xl border border-stone-200 p-4 bg-stone-50/50">
                                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                                    <div>
-                                        <span class="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 uppercase">
-                                            {{ $post->type }} {{ $post->category ? '• ' . $post->category : '' }}
-                                        </span>
-                                        <h3 class="text-base font-bold text-stone-900 mt-1">{{ $post->title }}</h3>
+                                    <div class="flex items-center gap-3">
+                                        @if ($post->image_path)
+                                            <img src="{{ asset('storage/' . $post->image_path) }}" alt="{{ $post->title }}"
+                                                class="w-12 h-12 rounded-lg object-cover border border-stone-200 shrink-0">
+                                        @endif
+                                        <div>
+                                            <span class="inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 uppercase">
+                                                {{ $post->type }} {{ $post->category ? '• ' . $post->category : '' }}
+                                            </span>
+                                            <h3 class="text-base font-bold text-stone-900 mt-1">{{ $post->title }}</h3>
+                                        </div>
                                     </div>
                                     <div class="flex items-center gap-3">
                                         <button type="button"
-                                            onclick="openEditPostModal({{ $post->id }}, '{{ $post->type }}', {{ json_encode($post->title) }}, {{ json_encode($post->category ?? '') }}, {{ json_encode($post->content) }}, {{ $post->is_published ? 'true' : 'false' }})"
+                                            onclick="openEditPostModal({{ $post->id }}, '{{ $post->type }}', {{ json_encode($post->title) }}, {{ json_encode($post->category ?? '') }}, {{ json_encode($post->content) }}, {{ $post->is_published ? 'true' : 'false' }}, {{ json_encode($post->image_path ? asset('storage/' . $post->image_path) : '') }})"
                                             class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">
                                             এডিট
                                         </button>
@@ -328,7 +339,7 @@
                 <h3 class="text-lg font-bold text-stone-900">লেখা এডিট করুন</h3>
                 <button type="button" onclick="closeEditPostModal()" class="text-stone-400 hover:text-stone-600 text-xl leading-none">&times;</button>
             </div>
-            <form id="editPostForm" method="POST" action="" class="space-y-4">
+            <form id="editPostForm" method="POST" action="" enctype="multipart/form-data" class="space-y-4">
                 @csrf
                 @method('PUT')
                 <div class="grid grid-cols-2 gap-3">
@@ -353,6 +364,18 @@
                 <div>
                     <label class="block text-xs font-semibold text-stone-700 mb-1">মূল লেখা *</label>
                     <textarea id="ep_content" name="content" rows="5" required class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-stone-700 mb-1">লেখার ছবি / কভার (ঐচ্ছিক)</label>
+                    <div id="ep_image_preview_wrap" class="hidden mb-2 flex items-center gap-3">
+                        <img id="ep_image_preview" src="" alt="Current" class="w-14 h-14 rounded-lg object-cover border border-stone-200">
+                        <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 cursor-pointer">
+                            <input type="checkbox" id="ep_remove_image" name="remove_image" value="1" class="rounded">
+                            বর্তমান ছবি মুছে ফেলুন
+                        </label>
+                    </div>
+                    <input type="file" name="image" accept="image/*"
+                        class="w-full rounded-lg border border-stone-300 px-3 py-2 text-xs text-stone-600 file:mr-3 file:rounded-md file:border-0 file:bg-amber-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-amber-800">
                 </div>
                 <label class="inline-flex items-center gap-2 text-xs font-semibold text-stone-700">
                     <input type="checkbox" id="ep_published" name="is_published" value="1" class="rounded text-amber-600">
@@ -391,13 +414,23 @@
                 b.classList.add('hidden');
             }
         }
-        function openEditPostModal(id, type, title, category, content, isPublished) {
+        function openEditPostModal(id, type, title, category, content, isPublished, imageUrl) {
             document.getElementById('editPostForm').action = "{{ url('/writer/posts') }}/" + id;
             document.getElementById('ep_type').value = type;
             document.getElementById('ep_title').value = title || '';
             document.getElementById('ep_category').value = category || '';
             document.getElementById('ep_content').value = content || '';
             document.getElementById('ep_published').checked = !!isPublished;
+            document.getElementById('ep_remove_image').checked = false;
+            const previewWrap = document.getElementById('ep_image_preview_wrap');
+            const previewImg = document.getElementById('ep_image_preview');
+            if (imageUrl) {
+                previewImg.src = imageUrl;
+                previewWrap.classList.remove('hidden');
+            } else {
+                previewImg.src = '';
+                previewWrap.classList.add('hidden');
+            }
             const m = document.getElementById('editPostModal');
             m.classList.remove('hidden');
             m.classList.add('flex');

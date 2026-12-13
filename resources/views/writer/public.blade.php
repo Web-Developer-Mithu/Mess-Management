@@ -175,12 +175,14 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 @foreach ($books as $book)
                     @php
-                        $cover = match (true) {
-                            str_contains($book->title, 'পানি') => asset('images/writer/book-pani.jpg'),
-                            str_contains($book->title, 'পর জনম') => asset('images/writer/book-por.jpg'),
-                            str_contains($book->title, 'তোমার স্বপ্নে') => asset('images/writer/book-toma.jpg'),
-                            default => null,
-                        };
+                        $cover = $book->image_path
+                            ? asset('storage/' . $book->image_path)
+                            : match (true) {
+                                str_contains($book->title, 'পানি') => asset('images/writer/book-pani.jpg'),
+                                str_contains($book->title, 'পর জনম') => asset('images/writer/book-por.jpg'),
+                                str_contains($book->title, 'তোমার স্বপ্নে') => asset('images/writer/book-toma.jpg'),
+                                default => null,
+                            };
                     @endphp
                     <div class="rounded-2xl bg-white border border-amber-200/70 overflow-hidden shadow-md hover:shadow-2xl hover:-translate-y-1.5 hover:border-amber-400 transition-all duration-300 flex flex-col justify-between group">
                         @if ($cover)
@@ -224,6 +226,12 @@
                 @foreach ($writings as $writing)
                     <article class="relative rounded-2xl bg-gradient-to-br from-white via-[#FAF6EE] to-amber-50/60 border border-amber-200/80 p-6 shadow-sm hover:shadow-xl hover:-translate-y-1.5 hover:border-amber-400 transition-all duration-300 flex flex-col justify-between">
                         <div>
+                            @if ($writing->image_path)
+                                <div class="h-44 w-full overflow-hidden rounded-xl mb-4 bg-stone-100 border border-amber-100">
+                                    <img src="{{ asset('storage/' . $writing->image_path) }}" alt="{{ $writing->title }}"
+                                        class="w-full h-full object-cover">
+                                </div>
+                            @endif
                             <div class="flex items-center justify-between mb-3">
                                 <span class="inline-block rounded-full bg-amber-100/90 border border-amber-200 px-3 py-0.5 text-[11px] font-semibold text-amber-900">
                                     {{ $writing->category ?: ucfirst($writing->type) }}

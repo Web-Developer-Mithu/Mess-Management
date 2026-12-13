@@ -22,6 +22,7 @@ class WriterPost extends Model
         'category',
         'published_year',
         'content',
+        'image_path',
         'is_published',
     ];
 
