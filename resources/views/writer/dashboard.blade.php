@@ -367,7 +367,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-stone-700 mb-1">লেখার ছবি / কভার (ঐচ্ছিক)</label>
-                    <div id="ep_image_preview_wrap" class="hidden mb-2 flex items-center gap-3">
+                    <div id="ep_image_preview_wrap" style="display: none;" class="mb-2 items-center gap-3">
                         <img id="ep_image_preview" src="" alt="Current" class="w-14 h-14 rounded-lg object-cover border border-stone-200">
                         <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 cursor-pointer">
                             <input type="checkbox" id="ep_remove_image" name="remove_image" value="1" class="rounded">
@@ -426,10 +426,10 @@
             const previewImg = document.getElementById('ep_image_preview');
             if (imageUrl) {
                 previewImg.src = imageUrl;
-                previewWrap.classList.remove('hidden');
+                previewWrap.style.display = 'flex';
             } else {
                 previewImg.src = '';
-                previewWrap.classList.add('hidden');
+                previewWrap.style.display = 'none';
             }
             const m = document.getElementById('editPostModal');
             m.classList.remove('hidden');
